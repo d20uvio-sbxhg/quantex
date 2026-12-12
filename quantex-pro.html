@@ -7,7 +7,7 @@
 // ════════════════════════════════════════════════════════
 (function(){
   try {
-    var CURRENT_VERSION = 'v8.69-fix99in';
+    var CURRENT_VERSION = 'v8.69-fix99io';
     window.QX_VERSION = CURRENT_VERSION; // v8.69-fix99t: 單一版本來源,顯示處都讀這個
     // v8.69-fix99hk: 補上全域 fetchWithTimeout。原本只在各 IIFE 內定義,window.fetchWithTimeout 為 undefined,
     // 使雙策略/營收等 5 處「window.fetchWithTimeout?...:fetch(url)」呼叫全走無 timeout 的 fetch;網路半死時
@@ -618,7 +618,7 @@ setInterval(function(){
       var url = (typeof input === 'string') ? input : (input && input.url) || '';
       // v8.69-fix99df: 配息公開讀取端點不加 Authorization(GET 簡單請求免 CORS 預檢,避免手機讀取失敗)
       var _isPublicGet = url.indexOf('/dividend/') !== -1;
-      if(!_isPublicGet && (url.indexOf('quantex-api.d20uvio.workers.dev') !== -1 || url.indexOf('quantex-api') !== -1)){
+      if(!_isPublicGet && (url.indexOf('quantex-api.d20uvio.workers.dev') !== -1 || url.indexOf('quantex-api') !== -1 || url.indexOf('quantex-signals') !== -1)){
         init = init || {};
         init.headers = init.headers || {};
         // 不覆蓋既有 Authorization
@@ -920,7 +920,7 @@ details[data-qx-key] [style*="font-size:12px"] { font-size: 11px !important; }
   <div style="font-size:16px;color:#22c55e;font-family:monospace" id="ld-ver">v8.69-fix99df · 雙策略</div>
   <div class="ld-bar"><div class="ld-fill" id="ldf" style="width:3%"></div></div>
   <div style="font-size:14px;color:#22c55e;text-align:center;min-height:16px" id="ldst">v8.69-fix99df 啟動中...</div>
-  <script>try{var _v=window.QX_VERSION||'v8.69-fix99in';var _e1=document.getElementById('ld-ver');if(_e1)_e1.textContent=_v+' · 雙策略';var _e2=document.getElementById('ldst');if(_e2)_e2.textContent=_v+' 啟動中...';}catch(e){}</script>
+  <script>try{var _v=window.QX_VERSION||'v8.69-fix99io';var _e1=document.getElementById('ld-ver');if(_e1)_e1.textContent=_v+' · 雙策略';var _e2=document.getElementById('ldst');if(_e2)_e2.textContent=_v+' 啟動中...';}catch(e){}</script>
   <div id="retry-btn" style="display:none;margin:10px 0"><button onclick="location.reload()" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:15px;cursor:pointer">🔄 重新載入</button></div>
   <div class="step-box">
     <div class="step-row" id="sr1">
@@ -13481,6 +13481,69 @@ window.showCondStats = function(){
   document.body.appendChild(d);
   window._qxCondCard();
 };
+// ═══ v8.69-fix99io: 🎯 策略訊號(結果可視、策略隱藏)═══════════════════════════
+//   前端只畫結果:規則與參數都在私人 Worker(quantex-signals),這裡沒有任何策略邏輯。
+//   Worker 回傳:每檔的低點區間、減碼價、買進/減碼燈號、趨勢、台股綜合排序與信心。
+window.QX_SIG_WORKER = window.QX_SIG_WORKER || 'https://quantex-signals.d20uvio.workers.dev';
+window._qxSigEsc = function(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); };
+window._qxSigLamp = function(v, kind){
+  var on = kind==='buy' ? '#22c55e' : '#f59e0b', txt = kind==='buy' ? '買進' : '減碼';
+  if(v==='on') return '<span style="background:'+on+';color:#0b1220;border-radius:6px;padding:2px 7px;font-weight:800">'+txt+'觸發</span>';
+  if(v==='near') return '<span style="border:1px solid '+on+';color:'+on+';border-radius:6px;padding:1px 6px">接近'+txt+'</span>';
+  return '<span style="color:#475569">'+txt+'—</span>';
+};
+window._qxSigBar = function(it){
+  if(!it.zone || !it.trimPx || !it.close) return '';
+  var lo = Math.min(it.zone[0], it.close)*0.97, hi = Math.max(it.trimPx, it.close)*1.02, w = hi-lo;
+  var pct = function(x){ return Math.max(0, Math.min(100, (x-lo)/w*100)).toFixed(1); };
+  return '<div style="position:relative;height:14px;background:#111a2e;border-radius:7px;margin:8px 0 2px">'+
+    '<div style="position:absolute;top:0;bottom:0;left:'+pct(it.zone[0])+'%;width:'+(pct(it.zone[1])-pct(it.zone[0])).toFixed(1)+'%;background:rgba(34,197,94,.35);border-radius:7px"></div>'+
+    '<div style="position:absolute;top:0;bottom:0;left:'+pct(it.trimPx)+'%;width:2px;background:#f59e0b"></div>'+
+    '<div style="position:absolute;top:-3px;width:4px;height:20px;border-radius:2px;background:#e2e8f0;left:calc('+pct(it.close)+'% - 2px)"></div></div>'+
+    '<div style="display:flex;justify-content:space-between;font-size:10px;color:#64748b"><span>低點區間 '+it.zone[0]+'–'+it.zone[1]+'</span><span>現價 '+it.close+'</span><span>減碼 '+it.trimPx+'</span></div>';
+};
+window._qxSigRender = function(data){
+  var el = document.getElementById('_sigBox'); if(!el) return;
+  if(!data || !data.ok){ el.innerHTML = '<div style="color:#f87171;font-size:12px">讀不到策略訊號(Worker 尚未部署或暫時無回應)。</div>'; return; }
+  var E = window._qxSigEsc, h = '';
+  (data.items||[]).forEach(function(it){
+    h += '<div style="background:#0b1220;border:1px solid #1e293b;border-radius:10px;padding:10px;margin-bottom:8px">';
+    h += '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap">'+
+      '<span style="font-weight:800;color:#e2e8f0">'+E(it.sym)+' <span style="font-size:11px;color:#64748b;font-weight:400">'+E(it.mkt)+' '+E(it.name||'')+'</span></span>'+
+      '<span style="font-size:11px;color:#8b98ad">信心 <b style="color:#e2e8f0">'+E(it.conf||'—')+'</b>'+(it.rank!=null?' · 台股排序 '+E(it.rank)+'/100':'')+'</span></div>';
+    if(it.error){ h += '<div style="font-size:11px;color:#f87171;margin-top:4px">這檔暫時抓不到資料。</div></div>'; return; }
+    if(it.insufficient){ h += '<div style="font-size:11px;color:#f59e0b;margin-top:4px">歷史太短(約 '+E(it.histDays)+' 個交易日),無法評估。</div></div>'; return; }
+    h += '<div style="display:flex;gap:8px;font-size:11px;margin-top:6px;flex-wrap:wrap">'+window._qxSigLamp(it.buy,'buy')+window._qxSigLamp(it.trim,'trim')+
+      '<span style="color:'+(it.trend==='up'?'#22c55e':'#94a3b8')+'">'+(it.trend==='up'?'年線上方':'年線下方(僅供參考,不是賣訊)')+'</span>'+
+      '<span style="color:#475569">資料日 '+E(it.asOf)+'</span></div>';
+    h += window._qxSigBar(it) + '</div>';
+  });
+  if(data.twTop && data.twTop.length){
+    h += '<div style="font-size:12px;color:#8b98ad;margin:6px 0 4px">台股綜合排序前 10(共 '+E(data.rankN)+' 檔)</div><div style="display:flex;flex-wrap:wrap;gap:6px">';
+    data.twTop.forEach(function(t){ h += '<span style="background:#111a2e;border:1px solid #1e293b;border-radius:6px;padding:2px 7px;font-size:11px;color:#e2e8f0">'+E(t.sym)+' <span style="color:#64748b">'+E(t.rank)+'</span></span>'; });
+    h += '</div>';
+  }
+  h += '<div style="font-size:10px;color:#64748b;margin-top:10px">燈號與區間由私人回測模型計算(樣本外 2019–2026、已做多重檢定校正),只顯示結果。低點區間是「歷史上相對便宜的位置」,不是保證止跌;減碼價是「過熱後續報酬偏低」的參考。'+
+    (data.updatedAt?'更新於 '+new Date(data.updatedAt).toLocaleString('zh-TW')+'。':'')+'非投資建議。</div>';
+  el.innerHTML = h;
+};
+window.showSigPanel = function(){
+  var id='_sigCard', old=document.getElementById(id); if(old) old.remove();
+  var d=document.createElement('div'); d.id=id;
+  d.style.cssText='position:fixed;inset:0;z-index:99997;background:rgba(2,6,23,.86);overflow-y:auto;padding:16px';
+  d.innerHTML='<div style="max-width:640px;margin:0 auto;background:#0d1526;border:1px solid #1e293b;border-radius:14px;padding:16px">'+
+    '<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:16px;font-weight:800;color:#e2e8f0">🎯 策略訊號 · 低點區間與減碼條件</span>'+
+    '<span onclick="document.getElementById(\''+id+'\').remove()" style="cursor:pointer;color:#64748b;padding:4px 8px">✕</span></div>'+
+    '<div style="font-size:12px;color:#8b98ad;margin-top:4px">綠色區塊=相對低點區間,橘線=減碼參考價,白線=現價。</div>'+
+    '<div id="_sigBox" style="margin-top:10px;font-size:12px;color:#8b98ad">讀取中…</div></div>';
+  document.body.appendChild(d);
+  var ctl = (typeof AbortController!=='undefined') ? new AbortController() : null;
+  var tm = setTimeout(function(){ if(ctl) ctl.abort(); }, 15000);
+  fetch(window.QX_SIG_WORKER + '/signals', ctl ? {signal: ctl.signal} : {})
+    .then(function(r){ return r.json(); })
+    .then(function(j){ clearTimeout(tm); window._qxSigRender(j); })
+    .catch(function(){ clearTimeout(tm); window._qxSigRender(null); });
+};
 // ═══ v8.69-fix99im: 💎 毛利率篩選(近五年)═══════════════════════════════════
 //   來源:MJ 老師三大財報框架 —「先看毛利率」;他提到台股毛利率>45% 的公司「只有 227 家」。
 //   資料:既有 /financials/snapshot 快取(_qxFin[sym][季] = {rev, gp, ni}),不需改 Worker。
@@ -13983,6 +14046,7 @@ function renderTodayAction(){
   h+='<button onclick="window.showSyncCard()" style="width:100%;padding:11px;margin-top:8px;background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">☁️ 同步碼 · 換裝置同步/找回紀錄</button>';
   h+='<button onclick="window.showCondStats()" style="width:100%;padding:11px;margin-top:8px;background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">📊 歷史條件頻率 · 這個位階過去兩個月怎麼走</button>';
   h+='<button onclick="window.showGmScreen()" style="width:100%;padding:11px;margin-top:8px;background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">💎 毛利率篩選 · 近五年體質清單</button>';
+  h+='<button onclick="window.showSigPanel()" style="width:100%;padding:11px;margin-top:8px;background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">🎯 策略訊號 · 低點區間與減碼條件</button>';
   h+='<button onclick="window.showUsBt()" style="width:100%;padding:11px;margin-top:8px;background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">🇺🇸 美股驗證 · 動能在美股行不行 + 台美相關性</button>';
   h+='</details>';
   h+='<div style="font-size:11px;color:#64748b;text-align:center;margin-top:6px">完整排名 / 驗證 / 交易計畫 → 切「📋 雙策略」或「⚙️ 引擎」</div>';
