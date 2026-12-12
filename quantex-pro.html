@@ -13486,11 +13486,19 @@ window.showCondStats = function(){
 //   Worker 回傳:每檔的低點區間、減碼價、買進/減碼燈號、趨勢、台股綜合排序與信心。
 window.QX_SIG_WORKER = window.QX_SIG_WORKER || 'https://quantex-signals.d20uvio.workers.dev';
 window._qxSigEsc = function(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); };
-window._qxSigLamp = function(v, kind){
-  var on = kind==='buy' ? '#22c55e' : '#f59e0b', txt = kind==='buy' ? '買進' : '減碼';
-  if(v==='on') return '<span style="background:'+on+';color:#0b1220;border-radius:6px;padding:2px 7px;font-weight:800">'+txt+'觸發</span>';
-  if(v==='near') return '<span style="border:1px solid '+on+';color:'+on+';border-radius:6px;padding:1px 6px">接近'+txt+'</span>';
-  return '<span style="color:#475569">'+txt+'—</span>';
+window._qxSigLamp = function(it){
+  // 一個燈：減碼 > 買進 > 接近 > 觀望
+  if(it.trim==='on') return ['🟠','減碼','#f59e0b'];
+  if(it.buy==='on') return ['🟢','買進','#22c55e'];
+  if(it.buy==='near') return ['🟡','接近低點','#eab308'];
+  if(it.trim==='near') return ['🟡','偏熱','#eab308'];
+  return ['⚪','觀望','#94a3b8'];
+};
+window._qxSigPos = function(it){
+  if(!it.zone || !it.close) return '';
+  if(it.close < it.zone[0]) return '低於低點區間';
+  if(it.close <= it.zone[1]) return '在低點區間內';
+  return '高於低點區間 '+Math.round((it.close/it.zone[1]-1)*100)+'%';
 };
 window._qxSigBar = function(it){
   if(!it.zone || !it.trimPx || !it.close) return '';
@@ -13507,24 +13515,27 @@ window._qxSigRender = function(data){
   if(!data || !data.ok){ el.innerHTML = '<div style="color:#f87171;font-size:12px">讀不到策略訊號(Worker 尚未部署或暫時無回應)。</div>'; return; }
   var E = window._qxSigEsc, h = '';
   (data.items||[]).forEach(function(it){
-    h += '<div style="background:#0b1220;border:1px solid #1e293b;border-radius:10px;padding:10px;margin-bottom:8px">';
-    h += '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap">'+
-      '<span style="font-weight:800;color:#e2e8f0">'+E(it.sym)+' <span style="font-size:11px;color:#64748b;font-weight:400">'+E(it.mkt)+' '+E(it.name||'')+'</span></span>'+
-      '<span style="font-size:11px;color:#8b98ad">信心 <b style="color:#e2e8f0">'+E(it.conf||'—')+'</b>'+(it.rank!=null?' · 台股排序 '+E(it.rank)+'/100':'')+'</span></div>';
-    if(it.error){ h += '<div style="font-size:11px;color:#f87171;margin-top:4px">這檔暫時抓不到資料。</div></div>'; return; }
-    if(it.insufficient){ h += '<div style="font-size:11px;color:#f59e0b;margin-top:4px">歷史太短(約 '+E(it.histDays)+' 個交易日),無法評估。</div></div>'; return; }
-    h += '<div style="display:flex;gap:8px;font-size:11px;margin-top:6px;flex-wrap:wrap">'+window._qxSigLamp(it.buy,'buy')+window._qxSigLamp(it.trim,'trim')+
-      '<span style="color:'+(it.trend==='up'?'#22c55e':'#94a3b8')+'">'+(it.trend==='up'?'年線上方':'年線下方(僅供參考,不是賣訊)')+'</span>'+
-      '<span style="color:#475569">資料日 '+E(it.asOf)+'</span></div>';
-    h += window._qxSigBar(it) + '</div>';
+    var L = (it.error||it.insufficient) ? ['⚫','無法判斷','#64748b'] : window._qxSigLamp(it);
+    var pos = it.error ? '暫時抓不到資料' : (it.insufficient ? '歷史太短' : window._qxSigPos(it));
+    h += '<details style="border-bottom:1px solid #1e293b;padding:9px 2px"><summary style="list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px">'+
+      '<span style="font-size:15px">'+L[0]+'</span>'+
+      '<span style="font-weight:800;color:#e2e8f0;min-width:54px">'+E(it.sym)+'</span>'+
+      '<span style="color:'+L[2]+';font-weight:700;min-width:60px">'+L[1]+'</span>'+
+      '<span style="flex:1;font-size:12px;color:#8b98ad">'+E(pos)+'</span>'+
+      (it.trimPx?'<span style="font-size:11px;color:#64748b">減碼 '+E(it.trimPx)+'</span>':'')+'</summary>';
+    if(!it.error && !it.insufficient){
+      h += '<div style="padding:4px 0 2px 30px">'+window._qxSigBar(it)+
+        '<div style="font-size:11px;color:#64748b;margin-top:4px">信心 '+E(it.conf||'—')+(it.rank!=null?' · 台股排序 '+E(it.rank)+'/100':'')+
+        ' · '+(it.trend==='up'?'年線上方':'年線下方(不是賣訊)')+' · 資料日 '+E(it.asOf)+'</div></div>';
+    }
+    h += '</details>';
   });
   if(data.twTop && data.twTop.length){
-    h += '<div style="font-size:12px;color:#8b98ad;margin:6px 0 4px">台股綜合排序前 10(共 '+E(data.rankN)+' 檔)</div><div style="display:flex;flex-wrap:wrap;gap:6px">';
+    h += '<details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;color:#8b98ad">台股綜合排序前 10</summary><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">';
     data.twTop.forEach(function(t){ h += '<span style="background:#111a2e;border:1px solid #1e293b;border-radius:6px;padding:2px 7px;font-size:11px;color:#e2e8f0">'+E(t.sym)+' <span style="color:#64748b">'+E(t.rank)+'</span></span>'; });
-    h += '</div>';
+    h += '</div></details>';
   }
-  h += '<div style="font-size:10px;color:#64748b;margin-top:10px">燈號與區間由私人回測模型計算(樣本外 2019–2026、已做多重檢定校正),只顯示結果。低點區間是「歷史上相對便宜的位置」,不是保證止跌;減碼價是「過熱後續報酬偏低」的參考。'+
-    (data.updatedAt?'更新於 '+new Date(data.updatedAt).toLocaleString('zh-TW')+'。':'')+'非投資建議。</div>';
+  h += '<div style="font-size:10px;color:#64748b;margin-top:10px">點一檔看細節。'+(data.updatedAt?'更新於 '+new Date(data.updatedAt).toLocaleString('zh-TW')+'。':'')+'統計傾向,不是保證。非投資建議。</div>';
   el.innerHTML = h;
 };
 window.showSigPanel = function(){
@@ -13534,7 +13545,7 @@ window.showSigPanel = function(){
   d.innerHTML='<div style="max-width:640px;margin:0 auto;background:#0d1526;border:1px solid #1e293b;border-radius:14px;padding:16px">'+
     '<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:16px;font-weight:800;color:#e2e8f0">🎯 策略訊號 · 低點區間與減碼條件</span>'+
     '<span onclick="document.getElementById(\''+id+'\').remove()" style="cursor:pointer;color:#64748b;padding:4px 8px">✕</span></div>'+
-    '<div style="font-size:12px;color:#8b98ad;margin-top:4px">綠色區塊=相對低點區間,橘線=減碼參考價,白線=現價。</div>'+
+    '<div style="font-size:12px;color:#8b98ad;margin-top:4px">🟢 買進 · 🟠 減碼 · 🟡 接近 · ⚪ 觀望</div>'+
     '<div id="_sigBox" style="margin-top:10px;font-size:12px;color:#8b98ad">讀取中…</div></div>';
   document.body.appendChild(d);
   var ctl = (typeof AbortController!=='undefined') ? new AbortController() : null;
