@@ -8,6 +8,8 @@
 (function(){
   try {
     var CURRENT_VERSION = 'v8.69-fix99io';
+    // v8.69-fix99io: 回測沒通過(樣本外 2019–2026、295 檔、BH 校正)的訊號預設不顯示;設成 false 可再顯示,程式都保留
+    window.QX_HIDE_UNHELPFUL = (window.QX_HIDE_UNHELPFUL !== false);
     window.QX_VERSION = CURRENT_VERSION; // v8.69-fix99t: 單一版本來源,顯示處都讀這個
     // v8.69-fix99hk: 補上全域 fetchWithTimeout。原本只在各 IIFE 內定義,window.fetchWithTimeout 為 undefined,
     // 使雙策略/營收等 5 處「window.fetchWithTimeout?...:fetch(url)」呼叫全走無 timeout 的 fetch;網路半死時
@@ -13526,7 +13528,7 @@ window._qxSigRender = function(data){
     if(!it.error && !it.insufficient){
       h += '<div style="padding:4px 0 2px 30px">'+window._qxSigBar(it)+
         '<div style="font-size:11px;color:#64748b;margin-top:4px">信心 '+E(it.conf||'—')+(it.rank!=null?' · 台股排序 '+E(it.rank)+'/100':'')+
-        ' · '+(it.trend==='up'?'年線上方':'年線下方(不是賣訊)')+' · 資料日 '+E(it.asOf)+'</div></div>';
+        (window.QX_HIDE_UNHELPFUL?'':' · '+(it.trend==='up'?'年線上方':'年線下方(不是賣訊)'))+' · 資料日 '+E(it.asOf)+'</div></div>';
     }
     h += '</details>';
   });
@@ -14026,7 +14028,7 @@ function renderTodayAction(){
     if(st && st.comp!=null && st.comp<70){ sellRows.push({sy:sy, reason:'複合分 '+Math.round(st.comp)+',已跌破買進候選(70)'}); return; }
     var mt=window._qxMyMetrics?window._qxMyMetrics(sy):null;                      // v8.69-fix99ik: 破停利線/趨勢向下也提醒
     if(mt && mt.belowTrail) sellRows.push({sy:sy, reason:'已跌破停利參考線(前波高 −15%)'});
-    else if(mt && mt.state==='down') sellRows.push({sy:sy, reason:'趨勢向下(價跌破 20/60 日線)'});
+    else if(mt && mt.state==='down' && !window.QX_HIDE_UNHELPFUL) sellRows.push({sy:sy, reason:'趨勢向下(價跌破 20/60 日線)'});   // fix99io: 回測無效(之後反而略多漲),預設隱藏
   });
   var weakest=comp.length?comp.slice(-10).reverse():[];
   h+='<div style="background:#0d1526;border:1px solid #1e293b;border-left:3px solid #ef4444;border-radius:14px;padding:16px;margin-bottom:12px">';
@@ -14844,7 +14846,7 @@ function renderFactor(){
 
   // Scenario
   var topS=st[0];
-  if(topS&&topS.scenario&&SCENARIOS[topS.scenario]){
+  if(topS&&topS.scenario&&SCENARIOS[topS.scenario]&&!(window.QX_HIDE_UNHELPFUL&&topS.scenario==='TREND_CONTINUATION')){   // fix99io: 趨勢延續回測之後反而落後,預設隱藏
     var sc2=SCENARIOS[topS.scenario];
     html+='<div style="background:'+sc2.color+'18;border-radius:12px;padding:9px 14px;margin-bottom:10px;border-left:3px solid '+sc2.color+'">';
     html+='<span style="font-size:15px;font-weight:700;color:'+sc2.color+'">'+sc2.icon+sc2.name+'</span> <span style="font-size:13px;color:#475569">當前市場情境</span></div>';
@@ -16274,12 +16276,12 @@ function renderGuide(){
 
   // Scenario guide
   +'<div style="background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;border:1px solid #e2e8f0">'
-  +'<div style="font-size:16px;font-weight:700;margin-bottom:10px">🎯 5種市場情境</div>'
+  +'<div style="font-size:16px;font-weight:700;margin-bottom:10px">🎯 '+(window.QX_HIDE_UNHELPFUL?'4':'5')+'種市場情境</div>'
   +'<div style="display:flex;flex-direction:column;gap:6px">'
   +'<div style="padding:8px 10px;background:#ecfdf5;border-radius:8px;border-left:3px solid #16a34a"><b style="color:#065f46">🚀 牛市突破</b><div style="font-size:13px;color:#047857;margin-top:2px">52週高位+ADX強+MACD↑ → 動能優先</div></div>'
   +'<div style="padding:8px 10px;background:#fff1f2;border-radius:8px;border-left:3px solid #dc2626"><b style="color:#991b1b">📉 熊市反彈</b><div style="font-size:13px;color:#b91c1c;margin-top:2px">RSI<35+縮量+低位 → 均值回歸</div></div>'
   +'<div style="padding:8px 10px;background:#fffbeb;border-radius:8px;border-left:3px solid #f59e0b"><b style="color:#92400e">⚡ 盤整突破</b><div style="font-size:13px;color:#b45309;margin-top:2px">ADX爆發+量比>1.8 → 成交量確認</div></div>'
-  +'<div style="padding:8px 10px;background:#eff6ff;border-radius:8px;border-left:3px solid #2563eb"><b style="color:#1e40af">📈 趨勢延續</b><div style="font-size:13px;color:#1d4ed8;margin-top:2px">MACD金叉+均線多頭 → 趨勢跟隨</div></div>'
+  +(window.QX_HIDE_UNHELPFUL?'':'<div style="padding:8px 10px;background:#eff6ff;border-radius:8px;border-left:3px solid #2563eb"><b style="color:#1e40af">📈 趨勢延續</b><div style="font-size:13px;color:#1d4ed8;margin-top:2px">MACD金叉+均線多頭 → 趨勢跟隨</div></div>')
   +'<div style="padding:8px 10px;background:#fdf4ff;border-radius:8px;border-left:3px solid #7c3aed"><b style="color:#5b21b6">🔥 過熱回調</b><div style="font-size:13px;color:#6d28d9;margin-top:2px">RSI>75+量比>3 → 注意反轉</div></div>'
   +'</div></div>'
 
@@ -26610,11 +26612,13 @@ window.searchStockClick = function(symbol, market){
         html += '<div style="font-size:13px;color:#64748b;margin-bottom:8px;font-weight:700">📍 技術訊號</div>';
         html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px">';
         html += '<div><span style="color:#64748b">趨勢</span> <b style="color:'+trendCol2+'">'+trendTxt+'</b></div>';
+        if(!window.QX_HIDE_UNHELPFUL){   // fix99io: 突破 20 日高低、Z 分數超買超賣回測無效,預設隱藏
         html += '<div><span style="color:#64748b">突破</span> <b style="color:#0f172a">'+brkTxt+'</b></div>';
         html += '<div><span style="color:#64748b">均值回歸</span> <b style="color:#0f172a">'+mrTxt+'</b></div>';
         html += '<div><span style="color:#64748b">Z-Score</span> <b style="color:#0f172a">'+sig.zscore.toFixed(2)+'</b></div>';
+        }
         html += '</div>';
-        html += '<div style="font-size:12px;color:#94a3b8;margin-top:6px">Z-Score:股價偏離 20 日均值的標準差數;±2 以上代表偏離過大</div>';
+        if(!window.QX_HIDE_UNHELPFUL) html += '<div style="font-size:12px;color:#94a3b8;margin-top:6px">Z-Score:股價偏離 20 日均值的標準差數;±2 以上代表偏離過大</div>';
         html += '</div>';
       }
     }
