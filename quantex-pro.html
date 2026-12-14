@@ -7,7 +7,7 @@
 // ════════════════════════════════════════════════════════
 (function(){
   try {
-    var CURRENT_VERSION = 'v8.69-fix99io';
+    var CURRENT_VERSION = 'v8.69-fix99ip'; window.QX_LEAN = true; // v8.69-fix99ip: 只留通過驗證的功能(改 false 可還原舊畫面)
     window.QX_VERSION = CURRENT_VERSION; // v8.69-fix99t: 單一版本來源,顯示處都讀這個
     // v8.69-fix99hk: 補上全域 fetchWithTimeout。原本只在各 IIFE 內定義,window.fetchWithTimeout 為 undefined,
     // 使雙策略/營收等 5 處「window.fetchWithTimeout?...:fetch(url)」呼叫全走無 timeout 的 fetch;網路半死時
@@ -920,7 +920,7 @@ details[data-qx-key] [style*="font-size:12px"] { font-size: 11px !important; }
   <div style="font-size:16px;color:#22c55e;font-family:monospace" id="ld-ver">v8.69-fix99df · 雙策略</div>
   <div class="ld-bar"><div class="ld-fill" id="ldf" style="width:3%"></div></div>
   <div style="font-size:14px;color:#22c55e;text-align:center;min-height:16px" id="ldst">v8.69-fix99df 啟動中...</div>
-  <script>try{var _v=window.QX_VERSION||'v8.69-fix99io';var _e1=document.getElementById('ld-ver');if(_e1)_e1.textContent=_v+' · 雙策略';var _e2=document.getElementById('ldst');if(_e2)_e2.textContent=_v+' 啟動中...';}catch(e){}</script>
+  <script>try{var _v=window.QX_VERSION||'v8.69-fix99ip';var _e1=document.getElementById('ld-ver');if(_e1)_e1.textContent=_v+' · 雙策略';var _e2=document.getElementById('ldst');if(_e2)_e2.textContent=_v+' 啟動中...';}catch(e){}</script>
   <div id="retry-btn" style="display:none;margin:10px 0"><button onclick="location.reload()" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:15px;cursor:pointer">🔄 重新載入</button></div>
   <div class="step-box">
     <div class="step-row" id="sr1">
@@ -8558,7 +8558,7 @@ window.renderReliabilityPanel = function(){
   <!-- 第二列:Tabs -->
   <div class="tabs">
     <button class="tab active" onclick="setPage('today')" title="今日操作:今天抱/買哪隻 + 價位 + 依據,及該賣哪隻(站在今天)">📅 今日操作</button>
-    <button class="tab" onclick="setPage('picks')" title="雙策略建議(動能+營收)· 舊六派交集已降級保留供參考">📋 雙策略</button>
+    <!-- v8.69-fix99ip: 雙策略分頁隱藏(舊系統勝率約 58%,未通過驗證);恢復=本行改回按鈕 + pages 陣列加回 picks -->
     <!-- v8.69-fix99ic: 潛在飆股分頁隱藏(使用者:「沒在用」;恢復=本行+pages 的 radar 加回) -->
     <!-- v8.69-fix99ia: 13F 分頁隱藏(使用者幾乎不用;要恢復把這行和 pages 陣列的 smart 一起加回) -->
     <!-- v8.69-fix99ic: 配息位階分頁隱藏(使用者:「沒在用」;程式與 Worker 端點保留) -->
@@ -13678,7 +13678,7 @@ window._qxNumRow = function(mtc, hold, f){
   var dim='#64748b', lab='#8b98ad', val='#e2e8f0';
   var entryDim = (mtc.state!=='up');
   var s='<div style="display:flex;gap:14px;margin-top:5px;font-size:12px;flex-wrap:wrap">';
-  s+='<span style="color:'+(entryDim?dim:lab)+'">進場區 <b style="color:'+(entryDim?dim:val)+'">'+window._qxEntryTxt(mtc,f)+'</b>'+(entryDim?' <span style="color:'+dim+'">(暫不進)</span>':'')+'</span>';
+  if(!window.QX_LEAN) s+='<span style="color:'+(entryDim?dim:lab)+'">進場區 <b style="color:'+(entryDim?dim:val)+'">'+window._qxEntryTxt(mtc,f)+'</b>'+(entryDim?' <span style="color:'+dim+'">(暫不進)</span>':'')+'</span>';
   s+='<span style="color:'+lab+'">停損 <b style="color:'+val+'">'+f(mtc.stop)+'</b> <span style="color:'+dim+'">−'+Math.round(mtc.stopPct)+'%</span></span>';
   if(mtc.belowTrail){
     s+= hold ? '<span style="color:#fbbf24">⚠️ 已跌破停利線 '+f(mtc.trail)+'</span>'
@@ -13769,23 +13769,16 @@ window._qxStratSection = function(){
     h += '<summary style="cursor:pointer;list-style:none;padding:10px 12px;font-size:13px"><div style="font-weight:800;color:#e2e8f0">'+sd.nm+(hits?(' <span style="color:#22c55e">· '+hits+' 檔符合</span>'):'')+'</div><div style="font-size:11px;color:#94a3b8;margin-top:2px">勝率 <b style="color:#4ade80">'+sd.win+'</b> · 平均多賺 '+sd.ex+' · 持有'+sd.hold+' · '+sd.scope+'<span style="float:right;color:#475569">▾</span></div></summary>';
     h += '<div style="padding:0 12px 8px">'+body+'</div></details>';
   });
-  // 舊系統 2 條(勝率較低,保留對照)
-  var oldA = '', oldB = '';
+  // 舊系統只留勝率最高的 RSI 超賣一條(v8.69-fix99ip 拿掉動能＋營收綜合排名,約 58%)
+  var oldB = '';
   pins.forEach(function(p){
-    if(p.mkt!=='tw'){ oldA += row(p, badge('不適用','#64748b'), '只算台股'); }
-    else {
-      var st = window._qxStockStatus ? window._qxStockStatus(p.sym) : null;
-      if(!st) oldA += row(p, badge('無排名','#64748b'), '不在排名池或資料未到');
-      else oldA += row(p, badge(st.verdict, st.vc||'#94a3b8'), '綜合 '+st.comp+' 分(動能 '+(st.momPct!=null?st.momPct:'—')+' · 營收 '+(st.revPct!=null?st.revPct:'—')+')');
-    }
     var q = window._qxStratRsi(p.sym);
     if(!q) oldB += row(p, badge('資料未到','#64748b'), '');
     else if(q.rsi < 25) oldB += row(p, badge('🟢 超賣','#22c55e'), 'RSI '+q.rsi.toFixed(0)+',舊規則:買進');
     else if(q.rsi > 80 || (q.ma && q.px > q.ma*1.4)) oldB += row(p, badge('偏熱','#f87171'), 'RSI '+q.rsi.toFixed(0)+(q.ma&&q.px>q.ma*1.4?',高於 200 日線 40% 以上':'')+',舊規則:減碼');
     else oldB += row(p, badge('中性','#94a3b8'), 'RSI '+q.rsi.toFixed(0)+',沒有訊號');
   });
-  [['o1','舊系統 · 動能＋營收綜合排名','約 58%','分數 70 以上買進候選、40 以下避開',oldA],
-   ['o2','舊系統 · RSI 超賣買進','約 73%(樣本少,未通過統計檢定)','RSI 低於 25 買、高於 80 減碼',oldB]].forEach(function(o){
+  [['o2','舊系統 · RSI 超賣買進','約 73%(樣本少,未通過統計檢定)','RSI 低於 25 買、高於 80 減碼',oldB]].forEach(function(o){
     var op = window._qxStratOpen[o[0]] ? ' open' : '';
     h += '<details'+op+' ontoggle="window._qxStratToggle(\''+o[0]+'\',this)" style="border:1px dashed #334155;border-radius:11px;margin-bottom:7px;background:#0b1120">';
     h += '<summary style="cursor:pointer;list-style:none;padding:10px 12px;font-size:13px"><div style="font-weight:700;color:#94a3b8">'+o[1]+'</div><div style="font-size:11px;color:#64748b;margin-top:2px">勝率 '+o[2]+' · '+o[3]+'<span style="float:right;color:#475569">▾</span></div></summary>';
@@ -13793,6 +13786,31 @@ window._qxStratSection = function(){
   });
   h += '</div>';
   return h;
+};
+window._qxStratOne = function(sym, mkt){   // v8.69-fix99ip: 搜尋單檔時,看它在通過驗證的策略下的狀態
+  if(!window._qxStratSnap) window._qxStratLoad();
+  var snap = window._qxStratSnap, S = (snap && snap.s) || {}, r = S[sym];
+  var WHY = {R:'營收沒創 12 個月新高', P:'股價離一年高點還遠', RP:'營收沒創新高,股價也不夠強', S:'營收沒連 3 月年增', H:'空單比例偏高,排除', D:'資料不足'};
+  var line = function(t, col, why){ return '<div style="display:flex;gap:6px;font-size:12px;padding:3px 0"><span style="color:#cbd5e1;flex:1">'+t+'</span><span style="color:'+col+';font-weight:700;white-space:nowrap">'+why+'</span></div>'; };
+  var h = '<div style="margin-top:8px;border-top:1px solid #1e293b;padding-top:6px"><div style="font-size:11px;color:#64748b;margin-bottom:2px">🧪 通過驗證的策略</div>';
+  window._qxStratDefs.forEach(function(sd){
+    var t = sd.nm+' <span style="color:#64748b">'+sd.win+'</span>', c;
+    if(mkt!=='tw' || /^00\d{2,4}[A-Z]?$/.test(sym)){ h += line(t,'#64748b','不適用'); return; }
+    if(!snap){ h += line(t,'#64748b','讀取中'); return; }
+    if(!r){ h += line(t,'#64748b','不在前 600 大'); return; }
+    c = r[sd.i];
+    if(c==='Y') h += line(t,'#22c55e','🟢 符合');
+    else if(c==='X') h += line(t,'#64748b','不在範圍');
+    else if(c==='N') h += line(t,'#f59e0b','不符合('+(r[6]!=null?r[6]:'—')+' 分)');
+    else h += line(t,'#f59e0b',WHY[c]||'不符合');
+  });
+  var q = window._qxStratRsi(sym);
+  var tr = '<span style="color:#94a3b8">舊系統 · RSI 超賣</span>';
+  if(!q) h += line(tr,'#64748b','資料未到');
+  else if(q.rsi < 25) h += line(tr,'#22c55e','🟢 超賣 RSI '+q.rsi.toFixed(0));
+  else if(q.rsi > 80 || (q.ma && q.px > q.ma*1.4)) h += line(tr,'#f87171','偏熱 RSI '+q.rsi.toFixed(0));
+  else h += line(tr,'#94a3b8','中性 RSI '+q.rsi.toFixed(0));
+  return h + '</div>';
 };
 window._qxQuickSym = window._qxQuickSym || null;
 window._qxQuickClear = function(){ window._qxQuickSym=null; var e=document.getElementById('_myQuickCard'); if(e) e.innerHTML=''; };
@@ -13823,18 +13841,19 @@ window._qxQuickVerdict = function(sym, mkt){
   var pcT=Math.round(pcR*((q&&q.tier==='solid')?1.0:0.75)*100)/100;
   var st=(mkt==='tw'&&window._qxStockStatus)?window._qxStockStatus(sym):null;
   var hh='<div style="background:#0f172a;border:1px solid #4f46e5;border-radius:12px;padding:12px 13px;margin-bottom:10px">'+head;
-  hh+='<div style="display:flex;gap:10px;font-size:12px;flex-wrap:wrap;align-items:baseline"><b style="color:'+stx[1]+'">'+stx[0]+'</b>'+
-      (st&&st.verdict?('<span style="background:#0f172a;border:1px solid '+(st.vc||'#475569')+';color:'+(st.vc||'#94a3b8')+';font-size:10px;padding:1px 6px;border-radius:99px;font-weight:700">'+(st.vi||'')+' '+st.verdict+'</span>'):'')+
+  hh+='<div style="display:flex;gap:10px;font-size:12px;flex-wrap:wrap;align-items:baseline">'+(window.QX_LEAN?'':'<b style="color:'+stx[1]+'">'+stx[0]+'</b>'+
+      (st&&st.verdict?('<span style="background:#0f172a;border:1px solid '+(st.vc||'#475569')+';color:'+(st.vc||'#94a3b8')+';font-size:10px;padding:1px 6px;border-radius:99px;font-weight:700">'+(st.vi||'')+' '+st.verdict+'</span>'):''))+
       '<span style="margin-left:auto;color:#64748b">現價 <b style="color:#e2e8f0;font-size:14px">'+fmtP(mtc.px)+'</b></span></div>';
   if(_hd){ var pc2=_pnl>=0?'#4ade80':'#f87171';
     hh+='<div style="margin-top:5px;font-size:12px;color:#c4b5fd">💼 持有 '+_hd.qty+' 股 · 成本 '+fmtP(+_hd.buyPrice)+' · 損益 <b style="color:'+pc2+'">'+(_pnl>=0?'+':'')+_pnl.toFixed(1)+'%</b>'+'</div>';
   }
   if(isETF){
-    hh+='<div style="margin-top:5px;font-size:12px;color:#93c5fd">🌐 這是大盤本身 → 訊號=市況橫幅;多頭可分批、空頭保守。停損參考 '+fmtP(mtc.stop)+'(−'+Math.round(mtc.stopPct)+'%)</div>';
+    if(!window.QX_LEAN) hh+='<div style="margin-top:5px;font-size:12px;color:#93c5fd">🌐 這是大盤本身 → 訊號=市況橫幅;多頭可分批、空頭保守。停損參考 '+fmtP(mtc.stop)+'(−'+Math.round(mtc.stopPct)+'%)</div>';
   } else {
-    hh+='<div style="margin-top:5px;font-size:13px;color:#e2e8f0;font-weight:700">'+(_hd?window._qxHoldAdvice(mtc,_pnl):T.free[mtc.state])+'</div>';
+    if(!window.QX_LEAN) hh+='<div style="margin-top:5px;font-size:13px;color:#e2e8f0;font-weight:700">'+(_hd?window._qxHoldAdvice(mtc,_pnl):T.free[mtc.state])+'</div>';
     hh+=window._qxNumRow(mtc, !!_hd, fmtP);
   }
+  if(window.QX_LEAN && window._qxStratOne){ try{ hh+=window._qxStratOne(sym, mkt); }catch(e){} }   // v8.69-fix99ip
   hh+='<div style="display:flex;gap:8px;margin-top:9px">'+
       ((window.isPinned&&window.isPinned(sym,mkt))?'<span style="flex:1;text-align:center;padding:8px;background:#1e293b;color:#64748b;border-radius:8px;font-size:12px">⭐ 已在清單</span>':'<button onclick="window._qxMyAddPin(\''+sym+'\',\''+mkt+'\')" style="flex:1;padding:8px;background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">⭐ 加入清單</button>')+
       (_hd?'':'<button onclick="window._qxQuickBuy(\''+sym+'\',\''+mkt+'\','+mtc.px+')" style="flex:1;padding:8px;background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">💼 記買入</button>')+'</div>';
@@ -13858,7 +13877,7 @@ function renderTodayAction(){
   // v8.69-fix99hv: 市況橫幅 — 把「現在是哪種市況 × 此市況 OOS 勝率 × 建議用幾成力」放到「今天買什麼」旁邊。
   //   動機:分市況 OOS(多頭54/空頭67/盤整70)只躺在引擎頁角落,決策頁看不到 → 「牛熊切換沒注意、一套邏輯打天下」。
   //   全用既有:getMarketRegime()(現況)+ getStrictWFVSummary().byRegime(勝率)。不預測切換,只顯示「這套系統現在勝率打幾折」。
-  try{
+  if(!window.QX_LEAN) try{
     var _rg = window.getMarketRegime ? window.getMarketRegime(market) : null;
     var _ws = window.getStrictWFVSummary ? window.getStrictWFVSummary(market) : null;
     var _br = (_ws && _ws.byRegime) || {};
@@ -13944,25 +13963,25 @@ function renderTodayAction(){
           var _pnlTxt = _hd ? ('<b style="color:'+(_pnl>=0?'#4ade80':'#f87171')+'">'+(_pnl>=0?'+':'')+_pnl.toFixed(1)+'%</b>') : ('<span style="color:#e2e8f0">'+_fmtP(mtc.px)+'</span>');
           h+='<div onclick="window._qxMyToggle(\''+sym+'\')" style="cursor:pointer;display:flex;align-items:baseline;gap:8px;border:1px solid #1e293b;border-radius:12px;padding:11px 13px;margin-bottom:8px;background:#0f172a;font-size:13px">';
           h+='<span style="font-weight:800;color:#e2e8f0">'+nmTxt+'</span>';
-          h+='<span style="color:'+stx[1]+';font-size:12px">'+stx[0].replace(/^\S+\s/,'')+'</span>';
+          if(!window.QX_LEAN) h+='<span style="color:'+stx[1]+';font-size:12px">'+stx[0].replace(/^\S+\s/,'')+'</span>';
           if(mtc.belowTrail) h+='<span style="color:#fbbf24;font-size:11px">⚠️破線</span>';
-          h+='<span style="margin-left:auto;color:#64748b;font-size:12px">'+(_hd?'💼 ':'')+_pnlTxt+' · ×'+_pcT+'</span>';
+          h+='<span style="margin-left:auto;color:#64748b;font-size:12px">'+(_hd?'💼 ':'')+_pnlTxt+(window.QX_LEAN?'':' · ×'+_pcT)+'</span>';
           h+='<span style="color:#475569;font-size:11px">▾</span></div>';
           return;
         }
         h+='<div style="border:1px solid #334155;border-radius:12px;padding:12px 13px;margin-bottom:10px;background:#0f172a">';
         h+='<div onclick="window._qxMyToggle(\''+sym+'\')" style="cursor:pointer;text-align:right;color:#475569;font-size:11px;margin-bottom:-6px">▴ 收合</div>';
-        h+='<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:800;font-size:14px;color:#e2e8f0">'+nmTxt+(window._qxMomTrendBadge?window._qxMomTrendBadge(sym,mkt):'')+'</span><span style="font-size:12px;color:#64748b">現價 <b style="color:#e2e8f0;font-size:14px">'+_fmtP(mtc.px)+'</b></span></div>';
-        h+='<div style="display:flex;gap:10px;margin-top:5px;font-size:12px;flex-wrap:wrap;align-items:baseline"><b style="color:'+stx[1]+'">'+stx[0]+'</b>'+(st&&st.verdict?('<span style="background:#0f172a;border:1px solid '+(st.vc||'#475569')+';color:'+(st.vc||'#94a3b8')+';font-size:10px;padding:1px 6px;border-radius:99px;font-weight:700">'+(st.vi||'')+' '+st.verdict+'</span>'):'')+(st&&st.comp!=null?('<span style="color:#94a3b8">複合分 <b style="color:'+(st.comp>=70?'#4ade80':'#fbbf24')+'">'+Math.round(st.comp)+'</b></span>'):'')+'<span style="margin-left:auto;color:#94a3b8">部位 <b style="color:'+(_pcT>=1?'#4ade80':_pcT>=0.7?'#fde047':'#fca5a5')+'">×'+_pcT+'</b></span></div>';
+        h+='<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:800;font-size:14px;color:#e2e8f0">'+nmTxt+(!window.QX_LEAN&&window._qxMomTrendBadge?window._qxMomTrendBadge(sym,mkt):'')+'</span><span style="font-size:12px;color:#64748b">現價 <b style="color:#e2e8f0;font-size:14px">'+_fmtP(mtc.px)+'</b></span></div>';
+        if(!window.QX_LEAN) h+='<div style="display:flex;gap:10px;margin-top:5px;font-size:12px;flex-wrap:wrap;align-items:baseline"><b style="color:'+stx[1]+'">'+stx[0]+'</b>'+(st&&st.verdict?('<span style="background:#0f172a;border:1px solid '+(st.vc||'#475569')+';color:'+(st.vc||'#94a3b8')+';font-size:10px;padding:1px 6px;border-radius:99px;font-weight:700">'+(st.vi||'')+' '+st.verdict+'</span>'):'')+(st&&st.comp!=null?('<span style="color:#94a3b8">複合分 <b style="color:'+(st.comp>=70?'#4ade80':'#fbbf24')+'">'+Math.round(st.comp)+'</b></span>'):'')+'<span style="margin-left:auto;color:#94a3b8">部位 <b style="color:'+(_pcT>=1?'#4ade80':_pcT>=0.7?'#fde047':'#fca5a5')+'">×'+_pcT+'</b></span></div>';
         if(isETF){
-          h+='<div style="margin-top:5px;font-size:12px;color:#93c5fd">🌐 這是大盤本身 → 訊號=上方市況橫幅;多頭可分批、空頭保守。停損參考 '+_fmtP(mtc.stop)+'(−'+Math.round(mtc.stopPct)+'%)</div>';
+          if(!window.QX_LEAN) h+='<div style="margin-top:5px;font-size:12px;color:#93c5fd">🌐 這是大盤本身 → 訊號=上方市況橫幅;多頭可分批、空頭保守。停損參考 '+_fmtP(mtc.stop)+'(−'+Math.round(mtc.stopPct)+'%)</div>';
         } else {
           if(_hd){
             var _pc2=_pnl>=0?'#4ade80':'#f87171';
             h+='<div style="margin-top:5px;font-size:12px;color:#c4b5fd">💼 持有 '+_hd.qty+' 股 · 成本 '+_fmtP(+_hd.buyPrice)+' · 損益 <b style="color:'+_pc2+'">'+(_pnl>=0?'+':'')+_pnl.toFixed(1)+'%</b>'+'</div>';
-            h+='<div style="margin-top:4px;font-size:12px;color:#cbd5e1">'+window._qxHoldAdvice(mtc,_pnl)+'</div>';
+            if(!window.QX_LEAN) h+='<div style="margin-top:4px;font-size:12px;color:#cbd5e1">'+window._qxHoldAdvice(mtc,_pnl)+'</div>';
           } else {
-            h+='<div style="margin-top:5px;font-size:12px;color:#cbd5e1">'+_advFree[mtc.state]+'</div>';
+            if(!window.QX_LEAN) h+='<div style="margin-top:5px;font-size:12px;color:#cbd5e1">'+_advFree[mtc.state]+'</div>';
           }
           h+=window._qxNumRow(mtc, !!_hd, _fmtP);
         }
@@ -13975,6 +13994,10 @@ function renderTodayAction(){
     h+='</div>';
   }catch(e){}
   try{ if(window._qxStratSection) h+=window._qxStratSection(); }catch(e){}   // v8.69-fix99io: 通過驗證的策略
+  if(window.QX_LEAN){   // v8.69-fix99ip: 舊系統的市況、複合精選、該下車、依據、其他工具都不顯示;只留同步碼
+    h+='<button onclick="window.showSyncCard()" style="width:100%;padding:11px;margin-top:4px;background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">☁️ 同步碼 · 換裝置同步/找回紀錄</button>';
+    h+='</div>'; return h;
+  }
 
   if(!msc.length || !rrw.length){
     h+='<div style="background:#0c1322;border:1px solid #334155;border-radius:12px;padding:24px;text-align:center;color:#93c5fd">⏳ 資料載入中…<div style="font-size:12px;color:#64748b;margin-top:8px">首次開啟需抓歷史資料(約數秒),到齊後會自動更新。若久候不動,可切「📋 雙策略」按一次「🔄 一鍵更新全部」。</div></div></div>';
@@ -16959,7 +16982,7 @@ function setPage(p){
   S.page=p;
   // v8.69-fix92: 對照 HTML 6 個 tab 順序。fix88 加「雷達」tab 時漏更新此陣列,
   //   導致高亮錯位、引擎 tab 點了不亮(陣列只有5個對不到第6個)。補上 radar。
-  var pages=['today','picks','engine']; // v8.69-fix99ic: 再藏 radar(潛在飆股)+divpos(配息位階);現存 3 分頁,與按鈕同步對齊 // v8.69-fix99hm: 加今日操作頁(首位),對齊 HTML tab 順序
+  var pages=['today','engine']; // v8.69-fix99ic: 再藏 radar(潛在飆股)+divpos(配息位階);現存 3 分頁,與按鈕同步對齊 // v8.69-fix99hm: 加今日操作頁(首位),對齊 HTML tab 順序
   document.querySelectorAll('.tab').forEach(function(el,i){
     el.classList.toggle('active', pages[i]===p);
   });
