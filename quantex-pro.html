@@ -7,7 +7,7 @@
 // ════════════════════════════════════════════════════════
 (function(){
   try {
-    var CURRENT_VERSION = 'v8.69-fix99iw'; window.QX_LEAN = true; // v8.69-fix99ip: 只留通過驗證的功能(改 false 可還原舊畫面)
+    var CURRENT_VERSION = 'v8.69-fix99ix'; window.QX_LEAN = true; // v8.69-fix99ip: 只留通過驗證的功能(改 false 可還原舊畫面)
     window.QX_VERSION = CURRENT_VERSION; // v8.69-fix99t: 單一版本來源,顯示處都讀這個
     // v8.69-fix99hk: 補上全域 fetchWithTimeout。原本只在各 IIFE 內定義,window.fetchWithTimeout 為 undefined,
     // 使雙策略/營收等 5 處「window.fetchWithTimeout?...:fetch(url)」呼叫全走無 timeout 的 fetch;網路半死時
@@ -920,7 +920,7 @@ details[data-qx-key] [style*="font-size:12px"] { font-size: 11px !important; }
   <div style="font-size:16px;color:#22c55e;font-family:monospace" id="ld-ver">v8.69-fix99df · 雙策略</div>
   <div class="ld-bar"><div class="ld-fill" id="ldf" style="width:3%"></div></div>
   <div style="font-size:14px;color:#22c55e;text-align:center;min-height:16px" id="ldst">v8.69-fix99df 啟動中...</div>
-  <script>try{var _v=window.QX_VERSION||'v8.69-fix99iw';var _e1=document.getElementById('ld-ver');if(_e1)_e1.textContent=_v+' · 雙策略';var _e2=document.getElementById('ldst');if(_e2)_e2.textContent=_v+' 啟動中...';}catch(e){}</script>
+  <script>try{var _v=window.QX_VERSION||'v8.69-fix99ix';var _e1=document.getElementById('ld-ver');if(_e1)_e1.textContent=_v+' · 雙策略';var _e2=document.getElementById('ldst');if(_e2)_e2.textContent=_v+' 啟動中...';}catch(e){}</script>
   <div id="retry-btn" style="display:none;margin:10px 0"><button onclick="location.reload()" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:15px;cursor:pointer">🔄 重新載入</button></div>
   <div class="step-box">
     <div class="step-row" id="sr1">
@@ -8533,7 +8533,7 @@ window.renderReliabilityPanel = function(){
   <!-- 第一列:Logo + 搜尋框 + 統一狀態徽章 -->
   <div class="hrow1">
     <div class="hlogo" style="display:flex;align-items:baseline;justify-content:space-between;gap:6px;line-height:1">
-      <div style="font-size:15px;font-weight:900;color:#fff;letter-spacing:0.5px" class="mono">sbxhg</div>
+      <div style="display:flex;align-items:baseline;gap:5px"><div style="font-size:15px;font-weight:900;color:#fff;letter-spacing:0.5px" class="mono">sbxhg</div><span id="hdrVer" style="font-size:10px;color:#94a3b8;font-weight:700" class="mono"></span><script>try{document.getElementById('hdrVer').textContent=window.QX_VERSION||'';}catch(e){}</script></div>
       <div style="display:none"><span id="htmlVerLabel">v8.69-fix99df</span>·<span id="workerVerLabel">v2.18</span></div>
     </div>
     <div class="hsearch" style="position:relative">
@@ -13890,6 +13890,29 @@ window._qxStratSection = function(){
     +'回測(2010 起):這樣買 6 檔,贏過同範圍股票平均的比例 73.6%;單檔各自看,約 6 成到期是賺的。'
     +'<br>到期參考價只是回測的常見結果(一般=中位數,好的=前 25%),不是停利點;回測顯示提早停利或停損都比較差,照日期賣。'
     +'<br>⚠️ 只買 6 檔起伏比較大,最差一批落後 25%。非投資建議。</div>';
+  // v8.69-fix99ix: 這 6 檔怎麼來的 — 預設收起;各策略分別收起,列出本月選的股票(★ = 在推薦 6 檔)
+  (function(){
+    var C=(snap&&snap.c)||{}, S=(snap&&snap.s)||{}, six={}; p6.list.forEach(function(r){ six[r[0]]=1; });
+    var esc=function(t){ return String(t==null?'':t).replace(/[&<>"]/g,''); };
+    var chip=function(sym,name){ var sy=String(sym).replace(/[^0-9A-Za-z]/g,''), on=six[sy];
+      return '<span onclick="window._qxQuickVerdict&&window._qxQuickVerdict(\''+sy+'\',\'tw\')" style="display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:99px;font-size:11px;cursor:pointer;border:1px solid '+(on?'#22c55e':'#334155')+';color:'+(on?'#4ade80':'#cbd5e1')+'">'+(on?'★ ':'')+sy+' '+esc(name)+'</span>'; };
+    var nmOf=function(sym){ return (C[sym]&&C[sym][0])||(S[sym]&&S[sym][0])||((window._qxNm&&String(window._qxNm(sym)||'').replace(/<[^>]*>/g,'').trim())||''); };
+    var det=function(id,title,body,border){ var op=window._qxStratOpen[id]?' open':'';
+      return '<details'+op+' ontoggle="window._qxStratToggle(\''+id+'\',this)" style="border:1px solid '+(border||'#1e293b')+';border-radius:10px;margin-top:7px;background:#0f172a"><summary style="cursor:pointer;padding:9px 11px;font-size:12px;color:#e2e8f0;font-weight:700">'+title+'</summary><div style="padding:0 11px 9px">'+body+'</div></details>'; };
+    var inner='<div style="font-size:12px;color:#94a3b8;line-height:1.7;padding-top:2px">推薦 6 檔用第 3、4、5 條策略,在成交值第 301–1200 名各自選股:被越多條選中排越前面,一樣多就取成交值大的,取前 6 檔(買進日沒成交的跳過)。★ = 在推薦 6 檔。點股票看單檔。</div>';
+    var used={3:1,4:1,5:1};
+    window._qxStratDefs.forEach(function(sd,n){
+      var no=n+1, list=[];
+      if(used[no]) list=Object.keys(C).filter(function(k){ return String(C[k][3]||'').indexOf(String(no))>=0; }).sort(function(a,b){ return (C[b][2]-C[a][2])||((C[a][1]||9999)-(C[b][1]||9999)); });
+      else list=Object.keys(S).filter(function(k){ return S[k][sd.i]==='Y'; }).sort(function(a,b){ return (S[a][1]||9999)-(S[b][1]||9999); });
+      var star=list.filter(function(k){ return six[k]; }).length;
+      var t='第 '+no+' 條 · '+esc(sd.nm)+' <span style="color:#64748b;font-weight:400">· 勝率 '+sd.win+' · 本月 '+list.length+' 檔'+(star?(' · ★ '+star+' 檔'):'')+'</span>';
+      var note=used[no]?'<div style="font-size:11px;color:#64748b;padding:2px 0 4px">用在推薦名單 · 範圍:成交值第 301–1200 名 · 抱 6 個月</div>'
+        :'<div style="font-size:11px;color:#64748b;padding:2px 0 4px">沒用在推薦名單('+(no<=2?'大型股,近年變弱':'和第 3、5 條同一類,加進來沒有更好')+') · 範圍:'+esc(sd.scope)+'</div>';
+      inner+=det('src'+no, t, note+(list.length?list.map(function(k){ return chip(k,nmOf(k)); }).join(''):'<span style="font-size:12px;color:#64748b">本月沒有選到股票</span>'), used[no]?'#1d4ed8':null);
+    });
+    h+=det('src', '🔎 這 6 檔怎麼來的(各策略本月選的股票)', inner, '#334155');
+  })();
   return h+'</div>';
 };
 window._qxStratOne = function(sym, mkt){   // v8.69-fix99iw: 搜尋單檔時只說它在不在推薦名單
@@ -13960,7 +13983,7 @@ function renderTodayAction(){
 
   var h='<div style="padding:14px;max-width:640px;margin:0 auto">';
   h+='<div style="font-size:20px;font-weight:900;margin-bottom:2px">📅 今日操作 · '+_ds+'</div>';
-  h+='<div style="font-size:12px;color:#475569;margin-bottom:12px">'+(market==='tw'?'台股':'美股')+' · 非投資建議 · 風險管理參考</div>';
+  h+='<div style="font-size:12px;color:#475569;margin-bottom:12px">'+(market==='tw'?'台股':'美股')+' · 非投資建議 · 風險管理參考 · 版本 '+(window.QX_VERSION||'')+'</div>';
   // v8.69-fix99hv: 市況橫幅 — 把「現在是哪種市況 × 此市況 OOS 勝率 × 建議用幾成力」放到「今天買什麼」旁邊。
   //   動機:分市況 OOS(多頭54/空頭67/盤整70)只躺在引擎頁角落,決策頁看不到 → 「牛熊切換沒注意、一套邏輯打天下」。
   //   全用既有:getMarketRegime()(現況)+ getStrictWFVSummary().byRegime(勝率)。不預測切換,只顯示「這套系統現在勝率打幾折」。
