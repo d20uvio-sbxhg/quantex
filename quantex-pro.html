@@ -7,7 +7,7 @@
 // ════════════════════════════════════════════════════════
 (function(){
   try {
-    var CURRENT_VERSION = 'v8.69-fix99ix'; window.QX_LEAN = true; // v8.69-fix99ip: 只留通過驗證的功能(改 false 可還原舊畫面)
+    var CURRENT_VERSION = 'v8.69-fix99iy'; window.QX_LEAN = true; // v8.69-fix99ip: 只留通過驗證的功能(改 false 可還原舊畫面)
     window.QX_VERSION = CURRENT_VERSION; // v8.69-fix99t: 單一版本來源,顯示處都讀這個
     // v8.69-fix99hk: 補上全域 fetchWithTimeout。原本只在各 IIFE 內定義,window.fetchWithTimeout 為 undefined,
     // 使雙策略/營收等 5 處「window.fetchWithTimeout?...:fetch(url)」呼叫全走無 timeout 的 fetch;網路半死時
@@ -920,7 +920,7 @@ details[data-qx-key] [style*="font-size:12px"] { font-size: 11px !important; }
   <div style="font-size:16px;color:#22c55e;font-family:monospace" id="ld-ver">v8.69-fix99df · 雙策略</div>
   <div class="ld-bar"><div class="ld-fill" id="ldf" style="width:3%"></div></div>
   <div style="font-size:14px;color:#22c55e;text-align:center;min-height:16px" id="ldst">v8.69-fix99df 啟動中...</div>
-  <script>try{var _v=window.QX_VERSION||'v8.69-fix99ix';var _e1=document.getElementById('ld-ver');if(_e1)_e1.textContent=_v+' · 雙策略';var _e2=document.getElementById('ldst');if(_e2)_e2.textContent=_v+' 啟動中...';}catch(e){}</script>
+  <script>try{var _v=window.QX_VERSION||'v8.69-fix99iy';var _e1=document.getElementById('ld-ver');if(_e1)_e1.textContent=_v+' · 雙策略';var _e2=document.getElementById('ldst');if(_e2)_e2.textContent=_v+' 啟動中...';}catch(e){}</script>
   <div id="retry-btn" style="display:none;margin:10px 0"><button onclick="location.reload()" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:15px;cursor:pointer">🔄 重新載入</button></div>
   <div class="step-box">
     <div class="step-row" id="sr1">
@@ -5588,7 +5588,7 @@ window.renderReliabilityPanel = function(){
     if(!headless){ var el=document.getElementById('_qxPicks'); if(!el){el=document.createElement('div');el.id='_qxPicks';el.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:#0b1220;color:#e2e8f0;font:13px/1.5 system-ui,monospace;padding:16px;overflow:auto';document.body.appendChild(el);} el.innerHTML='<div style="font-size:16px;font-weight:800">📊 營收動能選股</div><div style="color:#93c5fd;margin-top:10px">抓取營收資料中…</div>'; }
     var url=(window.WORKER||'')+'/revenue/snapshot';
     var p=window.fetchWithTimeout?window.fetchWithTimeout(url,12000):fetch(url);
-    p.then(function(d){return d.json?d.json():d;}).then(function(j){window._revData=j;window._revPicksRender(j);}).catch(function(){window._revPicksRender(null);});
+    var _hl=!!headless; p.then(function(d){return d.json?d.json():d;}).then(function(j){window._revData=j;window._revHeadless=_hl;window._revPicksRender(j);}).catch(function(){window._revHeadless=_hl;window._revPicksRender(null);});   // v8.69-fix99iy: 背景計算不再因兩次同時抓資料而跳出「營收動能選股」全螢幕清單
   };
   window.viewRevenuePicksLog = function(){
     function gc(sym){ if(window._qxVFpx&&window._qxVFpx[sym]&&window._qxVFpx[sym].c&&window._qxVFpx[sym].c.length)return window._qxVFpx[sym].c; if(window.HIST_CACHE&&window.HIST_CACHE[sym]&&window.HIST_CACHE[sym].length){return window.HIST_CACHE[sym].map(function(b){return (b&&typeof b==='object')?b.c:b;}).filter(function(x){return x!=null&&isFinite(x);});} return null; }
