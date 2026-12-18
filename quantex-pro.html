@@ -7,7 +7,7 @@
 // ════════════════════════════════════════════════════════
 (function(){
   try {
-    var CURRENT_VERSION = 'v8.69-fix99iu'; window.QX_LEAN = true; // v8.69-fix99ip: 只留通過驗證的功能(改 false 可還原舊畫面)
+    var CURRENT_VERSION = 'v8.69-fix99iv'; window.QX_LEAN = true; // v8.69-fix99ip: 只留通過驗證的功能(改 false 可還原舊畫面)
     window.QX_VERSION = CURRENT_VERSION; // v8.69-fix99t: 單一版本來源,顯示處都讀這個
     // v8.69-fix99hk: 補上全域 fetchWithTimeout。原本只在各 IIFE 內定義,window.fetchWithTimeout 為 undefined,
     // 使雙策略/營收等 5 處「window.fetchWithTimeout?...:fetch(url)」呼叫全走無 timeout 的 fetch;網路半死時
@@ -920,7 +920,7 @@ details[data-qx-key] [style*="font-size:12px"] { font-size: 11px !important; }
   <div style="font-size:16px;color:#22c55e;font-family:monospace" id="ld-ver">v8.69-fix99df · 雙策略</div>
   <div class="ld-bar"><div class="ld-fill" id="ldf" style="width:3%"></div></div>
   <div style="font-size:14px;color:#22c55e;text-align:center;min-height:16px" id="ldst">v8.69-fix99df 啟動中...</div>
-  <script>try{var _v=window.QX_VERSION||'v8.69-fix99iu';var _e1=document.getElementById('ld-ver');if(_e1)_e1.textContent=_v+' · 雙策略';var _e2=document.getElementById('ldst');if(_e2)_e2.textContent=_v+' 啟動中...';}catch(e){}</script>
+  <script>try{var _v=window.QX_VERSION||'v8.69-fix99iv';var _e1=document.getElementById('ld-ver');if(_e1)_e1.textContent=_v+' · 雙策略';var _e2=document.getElementById('ldst');if(_e2)_e2.textContent=_v+' 啟動中...';}catch(e){}</script>
   <div id="retry-btn" style="display:none;margin:10px 0"><button onclick="location.reload()" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:15px;cursor:pointer">🔄 重新載入</button></div>
   <div class="step-box">
     <div class="step-row" id="sr1">
@@ -13853,7 +13853,39 @@ window._qxStratSection = function(){
   h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:15px;font-weight:800;color:#e2e8f0">🧪 通過驗證的策略</span><button onclick="window._qxStratRefresh()"'+(window._qxStratBusy?' disabled':'')+' style="background:'+(window._qxStratBusy?'#334155':'#1d4ed8')+';color:#fff;border:none;border-radius:99px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">'+(window._qxStratBusy?'⏳ 更新中…':'🔄 更新買賣時機')+'</button></div>';   // v8.69-fix99ir
   h += '<div style="font-size:11px;color:#64748b;margin-top:4px">今天 '+T.fmt(t0,t0)+' · '+(snap&&snap.asof?('名單資料 '+String(snap.asof).slice(5).replace('-','/')):(snap&&snap.err?'策略資料讀取失敗':'讀取中…'))+(at?(' · '+new Date(at.t).toTimeString().slice(0,5)+' 更新'+(at.snap?'':'(名單檔沒抓到)')+(at.fail?'('+at.fail+' 檔股價沒抓到)':'')):'')+'</div>';
   if(fr && !fr.ok) h += '<div style="font-size:11px;color:#fbbf24;margin-top:3px">⚠️ 名單還是 '+T.fmt(fr.asof,t0)+' 的資料,最近一次營收公布後的新名單還沒放上來。日期照算,符合哪幾檔要等新名單。</div>';
-  h += '<div style="font-size:11px;color:#64748b;margin:3px 0 8px">點策略名稱才會展開,看我的清單每檔現在的狀態。勝率=過去同訊號買進,持有期間贏過同類股平均的比例。買賣日期照通過驗證的規則、用今天日期重算;每天價位高低的短線判斷回測沒過(約 54%),不列入。</div>';
+  h += '<div style="font-size:11px;color:#64748b;margin:3px 0 8px">最上面是合買總覽(這個月要買的全部股票)。點策略名稱展開,看這條這個月選出的股票、買賣日,以及我的清單每檔狀態。勝率=過去同訊號買進,持有期間贏過同類股平均的比例。買賣日期照通過驗證的規則、用今天日期重算;每天價位高低的短線判斷回測沒過(約 54%),不列入。</div>';
+  // v8.69-fix99iv: 股票小標籤(點一下看單檔)+ 合買總覽放最上面(第 134、210 輪:第 301–1200 名三條聯集,兩條以上選中放 2 份)
+  var chip = function(sym, name, tag){ var sy=String(sym).replace(/[^0-9A-Za-z]/g,''); return '<span onclick="window._qxQuickVerdict&&window._qxQuickVerdict(\''+sy+'\',\'tw\')" style="display:inline-block;margin:2px 4px 2px 0;padding:2px 7px;border-radius:7px;background:#1e293b;font-size:12px;color:#e2e8f0;cursor:pointer;white-space:nowrap">'+esc(name||sy)+' <span style="color:#64748b">'+sy+'</span>'+(tag?' <span style="color:#fbbf24;font-weight:700">'+tag+'</span>':'')+'</span>'; };
+  (function(){
+    var C = (snap && snap.c) || null, ks = C ? Object.keys(C) : [];
+    var two = ks.filter(function(k){ return C[k][2]>=2; }).sort(function(a,b){ return (C[b][2]-C[a][2]) || ((C[a][1]||9999)-(C[b][1]||9999)); });
+    var one = ks.filter(function(k){ return C[k][2]<2; }).sort(function(a,b){ return (C[a][1]||9999)-(C[b][1]||9999); });
+    var ctm = window._qxStratTiming({when:'d11', hold:'約 6 個月'}, t0), cap = ctm.approx ? '約 ' : '';
+    var cb = '<div style="font-size:12px;color:#93c5fd;padding:4px 0 6px;line-height:1.7">'
+      + (ctm.isToday ? '🟢 今天收盤買這個月的名單,'+cap+T.fmt(ctm.nextSell,t0)+' 賣' : (ctm.prev!=null ? '🗓 這批 '+T.fmt(ctm.prev,t0)+' 買('+ctm.prevAgo+' 個交易日前),'+T.fmt(ctm.prevSell,t0)+' 賣' : ''))
+      + '<br>📅 下一批 '+cap+T.fmt(ctm.next,t0)+' 買(每月 11 日後第一個交易日),抱 6 個月</div>';
+    if(!C) cb += '<div style="font-size:12px;color:#fbbf24">合買名單還沒放上來,按 🔄 更新。</div>';
+    else {
+      if(fr && !fr.ok) cb += '<div style="font-size:11px;color:#fbbf24">⚠️ 這是 '+T.fmt(fr.asof,t0)+' 的舊名單,新名單放上來前先別照買。</div>';
+      cb += '<div style="font-size:12px;color:#e2e8f0;font-weight:700;padding-top:4px">放 2 份錢(兩條以上同時選中,'+two.length+' 檔)</div><div>'
+        + two.map(function(k){ return chip(k, C[k][0], C[k][2]===3?'3 條':'2 條'); }).join('') + '</div>';
+      cb += '<div style="font-size:12px;color:#e2e8f0;font-weight:700;padding-top:6px">放 1 份錢('+one.length+' 檔)</div><div>'
+        + one.map(function(k){ return chip(k, C[k][0], ''); }).join('') + '</div>';
+    }
+    cb += '<div style="font-size:12px;color:#cbd5e1;line-height:1.75;padding:8px 0 4px;border-top:1px solid #1e293b;margin-top:6px">'
+      + '<b style="color:#e2e8f0">怎麼買:</b>第 3、4、5 條(營收創新高、六因子、營收驚喜)在成交值第 301–1200 名選出的股票全部買,被兩條以上選中的放 2 份錢,其他 1 份。抱 6 個月;到期時又在新名單上的直接續抱,掉出名單的賣掉。買不完就隨機挑,至少 50 檔。<br>'
+      + '<b style="color:#e2e8f0">回測(2010 起 197 批):</b>贏過同範圍中小型股平均的比例 <b style="color:#4ade80">94.4%</b>,平均每批多賺 5.7%;交易成本加倍 91.9%;2021–25 年 91.7%;2005–09 早期 79%。是跟中小型股比,不是跟 0050 比。<br>'
+      + '<b style="color:#e2e8f0">為什麼不是交集:</b>只買三條都選中的每月只剩幾檔,勝率 67–70%,沒過。第 1 條(大型股)近年變弱、第 6 條加進來沒有更好,所以不放。<br>'
+      + '<span style="color:#fbbf24">⚠️ 合買和加倍都是用已通過的策略事後組合出來的,實際表現要打折看(實際預期約 70–75% 以上)。名單只用到前一天收盤和已公布的營收。合買是第 301–1200 名放在一起排名,所以某檔被幾條選中,可能和下面各條(只看第 301–600 名)的結果不同。</span>'
+      + '</div>';
+    var mine = [];
+    if(C) pins.forEach(function(p){ if(p.mkt==='tw' && C[p.sym]) mine.push(nm(p)+'('+(C[p.sym][2]>=2?'2 份':'1 份')+')'); });
+    cb += '<div style="font-size:12px;color:#93c5fd;padding:4px 0 2px;border-top:1px solid #1e293b">你的清單在合買名單裡:'+(mine.length?mine.join('、'):'無')+'</div>';
+    var op = (window._qxStratOpen['combo']===undefined || window._qxStratOpen['combo']) ? ' open' : '';
+    h += '<details'+op+' ontoggle="window._qxStratToggle(\'combo\',this)" style="border:1px solid #1d4ed8;border-radius:11px;margin-bottom:7px;background:#0f172a">';
+    h += '<summary style="cursor:pointer;list-style:none;padding:10px 12px;font-size:13px"><div style="font-weight:800;color:#e2e8f0">📦 合買總覽:這個月要買的股票(建議做法)'+(C?(' <span style="color:#22c55e">· '+ks.length+' 檔,'+two.length+' 檔放 2 份</span>'):'')+'</div><div style="font-size:11px;color:#94a3b8;margin-top:2px">勝率 <b style="color:#4ade80">94.4%</b> · 平均多賺 5.7% · 抱 6 個月 · 成交值第 301–1200 名<span style="float:right;color:#475569">▾</span></div></summary>';
+    h += '<div style="padding:0 12px 8px">'+cb+'</div></details>';
+  })();
   window._qxStratDefs.forEach(function(sd){
     var hits = 0;
     var tm = window._qxStratTiming(sd, t0), ap = tm.approx ? '約 ' : '';   // v8.69-fix99ir
@@ -13862,6 +13894,9 @@ window._qxStratSection = function(){
       + '📤 '+(tm.isToday?'今天':(ap+T.fmt(tm.next,t0)))+'也是賣出日:'+T.fmt(tm.dueBuy,t0)+' 買的那批到期'
       + (tm.prev!=null ? '<br>🗓 最近一批 '+T.fmt(tm.prev,t0)+' 買('+tm.prevAgo+' 個交易日前),'+T.fmt(tm.prevSell,t0)+' 賣' : '')
       + '</div>';
+    var picks = Object.keys(S).filter(function(k){ return S[k][sd.i]==='Y'; }).sort(function(a,b){ return S[a][1]-S[b][1]; });   // v8.69-fix99iv: 這條這個月選出的股票
+    body += '<div style="font-size:12px;color:#e2e8f0;font-weight:700;padding:2px 0">這個月選出 '+picks.length+' 檔'+(fr && !fr.ok?'(舊名單)':'')+'</div><div style="padding-bottom:6px">'+(picks.length?picks.map(function(k){ return chip(k, S[k][0], ''); }).join(''):'<span style="font-size:12px;color:#64748b">沒有</span>')+'</div>'
+      + (pins.length?'<div style="font-size:11px;color:#64748b;padding-top:2px">我的清單:</div>':'');
     pins.forEach(function(p){
       if(p.mkt!=='tw'){ body += row(p, badge('不適用','#64748b'), '台股策略,美股不適用'); return; }
       if(/^00\d{2,4}[A-Z]?$/.test(p.sym)){ body += row(p, badge('不適用','#64748b'), 'ETF 不適用'); return; }
@@ -13884,31 +13919,9 @@ window._qxStratSection = function(){
     });
     var op = window._qxStratOpen[sd.id] ? ' open' : '';
     h += '<details'+op+' ontoggle="window._qxStratToggle(\''+sd.id+'\',this)" style="border:1px solid #1e293b;border-radius:11px;margin-bottom:7px;background:#0f172a">';
-    h += '<summary style="cursor:pointer;list-style:none;padding:10px 12px;font-size:13px"><div style="font-weight:800;color:#e2e8f0">'+sd.nm+(hits?(' <span style="color:#22c55e">· '+hits+' 檔符合</span>'):'')+'</div><div style="font-size:11px;color:#94a3b8;margin-top:2px">勝率 <b style="color:#4ade80">'+sd.win+'</b> · 平均多賺 '+sd.ex+' · 持有'+sd.hold+' · '+sd.scope+'<span style="float:right;color:#475569">▾</span></div>'+(sd.warn?'<div style="font-size:11px;color:#fbbf24;font-weight:700;margin-top:3px">⚠️ '+sd.warn+'</div>':'')+(function(){ var tw=window._qxStratWhen(sd); return '<div style="font-size:11px;color:#93c5fd;margin-top:3px">🕒 '+tw.rule+' · 持有約 '+tw.mo+' 個月後賣出</div><div style="font-size:12px;color:#fde047;font-weight:700;margin-top:3px">📅 '+(tm.isToday?'今天收盤買進':('下次買進 '+ap+T.fmt(tm.next,t0)+' · 還有 '+tm.left+' 個交易日'))+' → '+ap+T.fmt(tm.nextSell,t0)+' 賣</div>'; })()+'</summary>';
+    h += '<summary style="cursor:pointer;list-style:none;padding:10px 12px;font-size:13px"><div style="font-weight:800;color:#e2e8f0">'+sd.nm+' <span style="color:#22c55e">· 本月 '+picks.length+' 檔'+(hits?(',清單內 '+hits+' 檔'):'')+'</span>'+'</div><div style="font-size:11px;color:#94a3b8;margin-top:2px">勝率 <b style="color:#4ade80">'+sd.win+'</b> · 平均多賺 '+sd.ex+' · 持有'+sd.hold+' · '+sd.scope+'<span style="float:right;color:#475569">▾</span></div>'+(sd.warn?'<div style="font-size:11px;color:#fbbf24;font-weight:700;margin-top:3px">⚠️ '+sd.warn+'</div>':'')+(function(){ var tw=window._qxStratWhen(sd); return '<div style="font-size:11px;color:#93c5fd;margin-top:3px">🕒 '+tw.rule+' · 持有約 '+tw.mo+' 個月後賣出</div><div style="font-size:12px;color:#fde047;font-weight:700;margin-top:3px">📅 '+(tm.isToday?'今天收盤買進':('下次買進 '+ap+T.fmt(tm.next,t0)+' · 還有 '+tm.left+' 個交易日'))+' → '+ap+T.fmt(tm.nextSell,t0)+' 賣</div>'; })()+'</summary>';
     h += '<div style="padding:0 12px 8px">'+body+'</div></details>';
   });
-  // v8.69-fix99it: 合買說明(第 103、105 輪回測)+ 我的清單被幾條中型股策略同時選中
-  (function(){
-    var mid = [], big = [];
-    if(snap && !snap.err) pins.forEach(function(p){
-      if(p.mkt!=='tw') return; var r = S[p.sym]; if(!r) return;
-      if(r[2]==='Y') big.push(nm(p));
-      var n = 0; [4,5,8].forEach(function(k){ if(r[k]==='Y') n++; });
-      if(n>=2) mid.push(nm(p)+'('+n+' 條)');
-    });
-    var cb = '<div style="font-size:12px;color:#cbd5e1;line-height:1.75;padding:2px 0 6px">'
-      + '<b style="color:#e2e8f0">怎麼買:</b>第 1 條(大型股)＋第 3、4、5 條(中型股)四條一起做,每條分同樣多的錢,各照自己的買賣日期進出。第 2 條近年變弱,不放進來。第 6 條和第 3、5 條選股相近,加進來沒有更好(第 180 輪),所以單獨看。<br>'
-      + '<b style="color:#e2e8f0">回測:</b>四條合買贏過同類股平均的比例 <b style="color:#4ade80">88.6%</b>,2021–25 年每年 83–92%,最差的一年(2011)67%,交易成本加倍約 84%。只做中型股三條(各 1/3):84.6%。<br>'
-      + '<b style="color:#e2e8f0">交集沒過:</b>只買三條都選中的股票,勝率 67–70%,每月只剩約 4 檔、押得太集中,沒過 70% 標準。想集中一點,「至少兩條選中」是次選:80–82%,每月約 17 檔。<br>'
-      + '<span style="color:#fbbf24">⚠️ 這是用已通過的策略事後組合出來的,實際表現要打折看。</span>'
-      + '</div>';
-    if(fr && !fr.ok) cb += '<div style="font-size:11px;color:#fbbf24">名單還是舊的,下面的符合狀況等新名單放上來再看。</div>';
-    cb += '<div style="font-size:12px;color:#93c5fd;padding:4px 0 2px;border-top:1px solid #1e293b">你的清單:第 1 條符合 '+(big.length?big.join('、'):'無')+'<br>中型股被兩條以上同時選中 '+(mid.length?mid.join('、'):'無')+'</div>';
-    var op = window._qxStratOpen['combo'] ? ' open' : '';
-    h += '<details'+op+' ontoggle="window._qxStratToggle(\'combo\',this)" style="border:1px solid #1d4ed8;border-radius:11px;margin-bottom:7px;background:#0f172a">';
-    h += '<summary style="cursor:pointer;list-style:none;padding:10px 12px;font-size:13px"><div style="font-weight:800;color:#e2e8f0">📦 合買:四條一起買(建議做法)</div><div style="font-size:11px;color:#94a3b8;margin-top:2px">勝率 <b style="color:#4ade80">88.6%</b> · 2021–25 每年 83–92% · 事後組合,打折看<span style="float:right;color:#475569">▾</span></div></summary>';
-    h += '<div style="padding:0 12px 8px">'+cb+'</div></details>';
-  })();
   // 舊系統只留勝率最高的 RSI 超賣一條(v8.69-fix99ip 拿掉動能＋營收綜合排名,約 58%)
   var oldB = '';
   pins.forEach(function(p){
@@ -13945,6 +13958,7 @@ window._qxStratOne = function(sym, mkt){   // v8.69-fix99ip: 搜尋單檔時,看
     else if(c==='N') h += line(t,'#f59e0b','不符合('+(r[6]!=null?r[6]:'—')+' 分)');
     else h += line(t,'#f59e0b',WHY[c]||'不符合');
   });
+  if(mkt==='tw' && snap && snap.c){ var cc=snap.c[sym]; h += line('📦 合買(第 301–1200 名) <span style="color:#64748b">94.4%</span>', cc?'#22c55e':'#64748b', cc?('🟢 在名單,放 '+(cc[2]>=2?'2':'1')+' 份'):'不在本月名單'); }   // v8.69-fix99iv
   var q = window._qxStratRsi(sym);
   var tr = '<span style="color:#94a3b8">舊系統 · RSI 超賣</span>';
   if(!q) h += line(tr,'#64748b','資料未到');
