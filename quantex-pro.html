@@ -7,7 +7,7 @@
 // ════════════════════════════════════════════════════════
 (function(){
   try {
-    var CURRENT_VERSION = 'v8.69-fix99iz'; window.QX_LEAN = true; // v8.69-fix99ip: 只留通過驗證的功能(改 false 可還原舊畫面)
+    var CURRENT_VERSION = 'v8.69-fix99ja'; window.QX_LEAN = true; // v8.69-fix99ip: 只留通過驗證的功能(改 false 可還原舊畫面)
     window.QX_VERSION = CURRENT_VERSION; // v8.69-fix99t: 單一版本來源,顯示處都讀這個
     // v8.69-fix99hk: 補上全域 fetchWithTimeout。原本只在各 IIFE 內定義,window.fetchWithTimeout 為 undefined,
     // 使雙策略/營收等 5 處「window.fetchWithTimeout?...:fetch(url)」呼叫全走無 timeout 的 fetch;網路半死時
@@ -920,7 +920,7 @@ details[data-qx-key] [style*="font-size:12px"] { font-size: 11px !important; }
   <div style="font-size:16px;color:#22c55e;font-family:monospace" id="ld-ver">v8.69-fix99df · 雙策略</div>
   <div class="ld-bar"><div class="ld-fill" id="ldf" style="width:3%"></div></div>
   <div style="font-size:14px;color:#22c55e;text-align:center;min-height:16px" id="ldst">v8.69-fix99df 啟動中...</div>
-  <script>try{var _v=window.QX_VERSION||'v8.69-fix99iz';var _e1=document.getElementById('ld-ver');if(_e1)_e1.textContent=_v+' · 雙策略';var _e2=document.getElementById('ldst');if(_e2)_e2.textContent=_v+' 啟動中...';}catch(e){}</script>
+  <script>try{var _v=window.QX_VERSION||'v8.69-fix99ja';var _e1=document.getElementById('ld-ver');if(_e1)_e1.textContent=_v+' · 雙策略';var _e2=document.getElementById('ldst');if(_e2)_e2.textContent=_v+' 啟動中...';}catch(e){}</script>
   <div id="retry-btn" style="display:none;margin:10px 0"><button onclick="location.reload()" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:15px;cursor:pointer">🔄 重新載入</button></div>
   <div class="step-box">
     <div class="step-row" id="sr1">
@@ -13880,6 +13880,32 @@ window._qxStratSection = function(){
     ban=['#1e293b','#64748b','#e2e8f0','⏸ 這批已過買進期限','沒買的先等下一批;已經買的照賣出日賣。'];
     buyBig=ap+T.fmt(next,t0); buySub='下一批名單 · 這批到 '+T.fmt(late,t0)+' 為止'; buyCol='#cbd5e1';
   }
+  // v8.69-fix99ja: 賣出時間表 — 每一批(名單檔的 ph 舊批 + 這批)的賣出日;快到期/到期時最上面跳提醒;到期那批照當月新名單分「續抱 / 賣出」(第 200 輪)
+  var schedH='', alertH='';
+  (function(){
+    var C=(snap&&snap.c)||{}, ca=T.parse(snap&&snap.casof), B=((snap&&snap.ph)||[]).concat([p6]);
+    var ymd=function(t){ var d=new Date(t); return ''+d.getUTCFullYear()+T.p2(d.getUTCMonth()+1)+T.p2(d.getUTCDate()); };
+    var esc=function(x){ return String(x==null?'':x).replace(/[&<>"]/g,''); };
+    B.forEach(function(bt){
+      if(!bt||!bt.list||!bt.list.length) return;
+      var bb=T.parse(bt.buy); if(bb==null) return;
+      var d=new Date(bb), yy=d.getUTCFullYear(), mm=d.getUTCMonth()+1, sl=T.rule('d11',yy,mm+6);
+      var due=t0>=sl, past=due?T.count(sl,t0):0; if(past>15) return;
+      var left=T.count(t0,sl), lab=mm+' 月那批', apx=T.known(sl)?'':'約 ';
+      var cal='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('QUANTEX 賣出日:'+lab)+'&dates='+ymd(sl)+'/'+ymd(sl+864e5)+'&details='+encodeURIComponent('收盤賣。先打開 QUANTEX 看哪幾檔續抱、哪幾檔賣。');
+      schedH+='<div style="padding:9px 0;border-top:1px solid #1e293b"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:13px;color:#e2e8f0;min-width:0"><b>'+lab+'</b> <span style="color:#94a3b8;font-size:11px">'+T.fmt(bb,t0).replace(/\(.*\)/,'')+' 買</span> → <b style="color:#fca5a5">'+apx+T.fmt(sl,t0)+' 賣</b></span>'
+        +(due?'':'<a href="'+cal+'" target="_blank" rel="noopener" style="white-space:nowrap;padding:5px 9px;border:1px solid #334155;border-radius:8px;font-size:11px;font-weight:700;color:#93c5fd;text-decoration:none">📅 加入行事曆</a>')+'</div>';
+      if(!due){ schedH+='<div style="font-size:11px;color:#94a3b8;margin-top:2px">還有 '+left+' 個交易日。到期當天這裡會列出哪幾檔續抱、哪幾檔賣。</div>'; }
+      else if(ca!=null && ca>=T.back(sl-864e5)){
+        var keep=[], out=[]; bt.list.forEach(function(r){ (C[r[0]]?keep:out).push(esc(r[1]||r[0])); });
+        schedH+='<div style="font-size:12px;line-height:1.7;margin-top:3px"><span style="color:#fca5a5;font-weight:800">賣出:</span><span style="color:#e2e8f0">'+(out.length?out.join('、'):'沒有')+'</span><br><span style="color:#4ade80;font-weight:800">續抱:</span><span style="color:#e2e8f0">'+(keep.length?keep.join('、')+'<span style="color:#94a3b8;font-size:11px">(還在新名單,再抱到 '+T.fmt(T.rule('d11',yy,mm+12),t0)+')</span>':'沒有')+'</span></div>';
+      } else { schedH+='<div style="font-size:12px;color:#fbbf24;margin-top:3px">已到賣出日,但新名單還沒放上來,分不出哪幾檔續抱。按 🔄 更新;還是沒有就先全部照賣出日處理。</div>'; }
+      if(due) alertH+='<div style="background:#3b0f14;border:1px solid #ef4444;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px;font-weight:900;color:#fecaca">⏰ '+lab+'到賣出日了('+T.fmt(sl,t0)+')<div style="font-size:12px;font-weight:400;margin-top:2px">看下面「賣出時間表」:哪幾檔賣、哪幾檔續抱。</div></div>';
+      else if(left<=5) alertH+='<div style="background:#3b2f0b;border:1px solid #f59e0b;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px;font-weight:900;color:#fde68a">⏰ '+lab+' '+T.fmt(sl,t0)+' 要賣,還有 '+left+' 個交易日</div>';
+    });
+    if(schedH) schedH='<div style="margin-top:4px;padding-top:8px;border-top:1px solid #1e293b"><div style="font-size:13px;font-weight:800;color:#e2e8f0;padding-bottom:6px">📤 賣出時間表</div>'+schedH+'</div>';
+  })();
+  h+=alertH;
   h+='<div style="background:'+ban[0]+';border:1px solid '+ban[1]+';border-radius:12px;padding:10px 12px;margin-top:10px"><div style="font-size:18px;font-weight:900;color:'+ban[2]+'">'+ban[3]+'</div><div style="font-size:12px;color:'+ban[2]+';opacity:.85;margin-top:2px;line-height:1.5">'+ban[4]+'</div></div>';
   var tile=function(lab,big,sub,col){ return '<div style="flex:1;min-width:0;background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:10px 11px"><div style="font-size:12px;color:#94a3b8;font-weight:700">'+lab+'</div><div style="font-size:17px;font-weight:900;color:'+col+';margin-top:2px;white-space:nowrap">'+big+'</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;line-height:1.4">'+sub+'</div></div>'; };
   h+='<div style="display:flex;gap:8px;margin-top:8px">'+tile('🛒 買進',buyBig,buySub,buyCol)+tile('📤 賣出',ap+T.fmt(sell,t0),'當天收盤賣 · 還有 '+sleft+' 個交易日','#fca5a5')+'</div>';
@@ -13896,6 +13922,7 @@ window._qxStratSection = function(){
     h+='</div>';
   });
   h+='</div>';
+  h+=schedH;
   var at=window._qxStratAt;
   h+='<div style="font-size:11px;color:#64748b;line-height:1.6;padding-top:8px;border-top:1px solid #1e293b">回測勝率 73.6% · 照日期賣,參考價不是保證 · 非投資建議</div>';
   h+='<details'+(window._qxStratOpen.note?' open':'')+' ontoggle="window._qxStratToggle(\'note\',this)" style="border:1px solid #1e293b;border-radius:10px;margin-top:7px;background:#0f172a"><summary style="cursor:pointer;padding:9px 11px;font-size:12px;color:#cbd5e1;font-weight:700">ℹ️ 數字怎麼看(回測說明和風險)</summary><div style="padding:0 11px 9px;font-size:11px;color:#94a3b8;line-height:1.7">'
