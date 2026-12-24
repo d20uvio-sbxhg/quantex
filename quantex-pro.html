@@ -7,7 +7,7 @@
 // ════════════════════════════════════════════════════════
 (function(){
   try {
-    var CURRENT_VERSION = 'v8.69-fix99ja'; window.QX_LEAN = true; // v8.69-fix99ip: 只留通過驗證的功能(改 false 可還原舊畫面)
+    var CURRENT_VERSION = 'v8.69-fix99jb'; window.QX_LEAN = true; // v8.69-fix99ip: 只留通過驗證的功能(改 false 可還原舊畫面)
     window.QX_VERSION = CURRENT_VERSION; // v8.69-fix99t: 單一版本來源,顯示處都讀這個
     // v8.69-fix99hk: 補上全域 fetchWithTimeout。原本只在各 IIFE 內定義,window.fetchWithTimeout 為 undefined,
     // 使雙策略/營收等 5 處「window.fetchWithTimeout?...:fetch(url)」呼叫全走無 timeout 的 fetch;網路半死時
@@ -920,7 +920,7 @@ details[data-qx-key] [style*="font-size:12px"] { font-size: 11px !important; }
   <div style="font-size:16px;color:#22c55e;font-family:monospace" id="ld-ver">v8.69-fix99df · 雙策略</div>
   <div class="ld-bar"><div class="ld-fill" id="ldf" style="width:3%"></div></div>
   <div style="font-size:14px;color:#22c55e;text-align:center;min-height:16px" id="ldst">v8.69-fix99df 啟動中...</div>
-  <script>try{var _v=window.QX_VERSION||'v8.69-fix99ja';var _e1=document.getElementById('ld-ver');if(_e1)_e1.textContent=_v+' · 雙策略';var _e2=document.getElementById('ldst');if(_e2)_e2.textContent=_v+' 啟動中...';}catch(e){}</script>
+  <script>try{var _v=window.QX_VERSION||'v8.69-fix99jb';var _e1=document.getElementById('ld-ver');if(_e1)_e1.textContent=_v+' · 雙策略';var _e2=document.getElementById('ldst');if(_e2)_e2.textContent=_v+' 啟動中...';}catch(e){}</script>
   <div id="retry-btn" style="display:none;margin:10px 0"><button onclick="location.reload()" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:15px;cursor:pointer">🔄 重新載入</button></div>
   <div class="step-box">
     <div class="step-row" id="sr1">
@@ -13905,6 +13905,38 @@ window._qxStratSection = function(){
     });
     if(schedH) schedH='<div style="margin-top:4px;padding-top:8px;border-top:1px solid #1e293b"><div style="font-size:13px;font-weight:800;color:#e2e8f0;padding-bottom:6px">📤 賣出時間表</div>'+schedH+'</div>';
   })();
+  (function(){
+    var H=(window.holdings||[]).filter(function(x){ return x&&x.market==='tw'; }); if(!H.length) return;
+    var C=(snap&&snap.c)||{}, S=(snap&&snap.s)||{}, ca=T.parse(snap&&snap.casof), sH='', aH='';
+    var ymd=function(t){ var d=new Date(t); return ''+d.getUTCFullYear()+T.p2(d.getUTCMonth()+1)+T.p2(d.getUTCDate()); };
+    var esc=function(x){ return String(x==null?'':x).replace(/[&<>"']/g,''); };
+    H.forEach(function(hd){
+      var sy=String(hd.symbol).replace(/[^0-9A-Za-z]/g,''), nm=esc((C[sy]&&C[sy][0])||(S[sy]&&S[sy][0])||hd.name||(window._qxNm&&String(window._qxNm(sy)||'').replace(/<[^>]*>/g,'').trim())||''), pl=window._qxHoldPlan(hd);
+      var px=null; try{ if(window._qxStratFresh[sy]){ var cs=window._qxStratCloses(sy); if(cs&&cs.length) px=cs[cs.length-1]; } }catch(e){}
+      if(px==null) p6.list.forEach(function(r){ if(r[0]===sy) px=r[3]; });
+      var pnl=(px!=null&&hd.buyPrice>0)?(px/hd.buyPrice-1)*100:null, bd=T.parse(hd.buyDate);
+      sH+='<div style="padding:9px 0;border-top:1px solid #1e293b"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-size:14px;font-weight:800;color:#f1f5f9;min-width:0">'+nm+' <span style="color:#94a3b8;font-size:11px;font-weight:600">'+sy+'</span></span>'
+        +'<span style="white-space:nowrap;font-size:11px;color:#94a3b8">'+(bd!=null?T.fmt(bd,t0).replace(/\(.*\)/,''):'')+' 買'+(hd.buyPrice>0?' '+fp(+hd.buyPrice):'')+(pnl==null?'':' <b style="color:'+(pnl>=0?'#4ade80':'#f87171')+'">'+(pnl>=0?'+':'')+pnl.toFixed(1)+'%</b>')+' <span onclick="window._qxBuyDel(\''+esc(hd.id)+'\',event)" style="color:#64748b;padding:2px 6px;cursor:pointer">✕</span></span></div>';
+      if(pl.sell==null){ sH+='<div style="font-size:12px;color:#fbbf24;margin-top:2px">不在回測名單:沒有回測支持的賣出日,要自己決定。</div></div>'; return; }
+      var due=t0>=pl.sell, left=T.count(t0,pl.sell), apx=T.known(pl.sell)?'':'約 ';
+      var cal='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('QUANTEX 賣出日:'+nm+' '+sy)+'&dates='+ymd(pl.sell)+'/'+ymd(pl.sell+864e5)+'&details='+encodeURIComponent('收盤賣。先打開 QUANTEX 看是續抱還是賣。');
+      if(!due){
+        sH+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:3px"><span style="font-size:12px;color:#e2e8f0"><b style="color:#fca5a5">'+apx+T.fmt(pl.sell,t0)+' 賣</b> <span style="color:#94a3b8;font-size:11px">還有 '+left+' 個交易日</span></span><a href="'+cal+'" target="_blank" rel="noopener" style="white-space:nowrap;padding:4px 9px;border:1px solid #334155;border-radius:8px;font-size:11px;font-weight:700;color:#93c5fd;text-decoration:none">📅 加入行事曆</a></div>';
+        if(left<=5) aH+='<div style="background:#3b2f0b;border:1px solid #f59e0b;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px;font-weight:900;color:#fde68a">⏰ '+nm+' '+T.fmt(pl.sell,t0)+' 要賣,還有 '+left+' 個交易日</div>';
+      } else {
+        var verdict;
+        if(pl.combo && pl.mo===6){
+          if(ca!=null && ca>=T.back(pl.sell-864e5)) verdict=C[sy]?'<b style="color:#4ade80">續抱</b>(還在新名單,再抱 6 個月;續抱後請刪掉這筆、用今天重記)':'<b style="color:#fca5a5">賣出</b>(已掉出新名單)';
+          else verdict='<span style="color:#fbbf24">已到賣出日,新名單還沒放上來。按 🔄 更新;還是沒有就照賣出日賣。</span>';
+        } else verdict='<b style="color:#fca5a5">賣出</b>(抱滿 '+pl.mo+' 個月)';
+        sH+='<div style="font-size:12px;color:#e2e8f0;margin-top:3px">'+T.fmt(pl.sell,t0)+' 到期 → '+verdict+'</div>';
+        aH+='<div style="background:#3b0f14;border:1px solid #ef4444;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px;font-weight:900;color:#fecaca">⏰ '+nm+' 到賣出日了('+T.fmt(pl.sell,t0)+')<div style="font-size:12px;font-weight:400;margin-top:2px">看下面「我買的股票」是續抱還是賣。</div></div>';
+      }
+      sH+='</div>';
+    });
+    schedH='<div style="margin-top:4px;padding-top:8px;border-top:1px solid #1e293b"><div style="font-size:13px;font-weight:800;color:#e2e8f0;padding-bottom:6px">💼 我買的股票 <span style="color:#94a3b8;font-size:11px;font-weight:400">· 只追蹤這 '+H.length+' 筆</span></div>'+sH+'</div>';
+    alertH=aH;
+  })();
   h+=alertH;
   h+='<div style="background:'+ban[0]+';border:1px solid '+ban[1]+';border-radius:12px;padding:10px 12px;margin-top:10px"><div style="font-size:18px;font-weight:900;color:'+ban[2]+'">'+ban[3]+'</div><div style="font-size:12px;color:'+ban[2]+';opacity:.85;margin-top:2px;line-height:1.5">'+ban[4]+'</div></div>';
   var tile=function(lab,big,sub,col){ return '<div style="flex:1;min-width:0;background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:10px 11px"><div style="font-size:12px;color:#94a3b8;font-weight:700">'+lab+'</div><div style="font-size:17px;font-weight:900;color:'+col+';margin-top:2px;white-space:nowrap">'+big+'</div><div style="font-size:11px;color:#94a3b8;margin-top:2px;line-height:1.4">'+sub+'</div></div>'; };
@@ -13919,6 +13951,8 @@ window._qxStratSection = function(){
     h+='<span style="white-space:nowrap"><span style="font-size:11px;color:#64748b">現價 </span><b style="font-size:17px;color:#f1f5f9">'+fp(now)+'</b></span></div>';
     h+='<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:3px;font-size:12px;color:#94a3b8"><span>到期參考價 <b style="color:#cbd5e1">'+fp(r[2]*1.06)+'</b> ~ <b style="color:#4ade80">'+fp(r[2]*1.28)+'</b></span>';
     h+='<span style="white-space:nowrap">'+T.fmt(b,t0).replace(/\(.*\)/,'')+' 買價 '+fp(r[2])+(chg==null?'':' <b style="color:'+col+'">'+(chg>=0?'+':'')+chg.toFixed(1)+'%</b>')+'</span></div>';
+    var mine=(window.holdings||[]).filter(function(x){ return x&&x.symbol===sy; }).length;
+    h+='<div style="margin-top:6px"><span onclick="window._qxBuyRec(\''+sy+'\','+(now||0)+',event)" style="display:inline-block;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700;border:1px solid '+(mine?'#22c55e':'#334155')+';color:'+(mine?'#4ade80':'#c4b5fd')+'">'+(mine?'✓ 已記買進 · 再記一筆':'＋ 我買了,記下來')+'</span></div>';
     h+='</div>';
   });
   h+='</div>';
@@ -13955,12 +13989,74 @@ window._qxStratSection = function(){
   })();
   return h+'</div>';
 };
-window._qxStratOne = function(sym, mkt){   // v8.69-fix99iw: 搜尋單檔時只說它在不在推薦名單
+// v8.69-fix99jb: 買進記錄(沿用 quantex_holdings,有同步碼就跨裝置)+ 單檔查詢照回測規則回答
+window._qxWhy = {R:'營收沒創 12 個月新高', P:'股價離一年高點太遠', U:'營收驚喜不夠', A:'近 12 個月營收沒創歷史新高', S:'營收沒有連 3 個月年增', H:'空單比例偏高', D:'資料不足', N:'條件不符'};
+window._qxStratFit = function(sym){   // 這檔現在照名單檔符合哪條規則。回 null = 不在回測範圍
+  var snap=window._qxStratSnap, S=(snap&&snap.s)||{}, C=(snap&&snap.c)||{}, r=S[sym];
+  if(C[sym]) return {ok:true, combo:true, mo:6, sd:window._qxStratDefs[2], rank:C[sym][1], name:C[sym][0]};
+  if(!r) return null;
+  var big=r[1]<=300, defs=window._qxStratDefs.filter(function(sd,n){ return big ? n<2 : n>=2; });
+  var ys=defs.filter(function(sd){ return r[sd.i]==='Y'; });
+  if(ys.length){ var sd=ys.filter(function(x){ return !x.warn; })[0]||ys[0]; return {ok:true, combo:false, mo:window._qxStratWhen(sd).mo, sd:sd, rank:r[1], name:r[0], big:big}; }
+  var why={}; defs.forEach(function(sd){ String(r[sd.i]||'').split('').forEach(function(ch){ if(window._qxWhy[ch]) why[window._qxWhy[ch]]=1; }); });
+  return {ok:false, rank:r[1], name:r[0], big:big, why:Object.keys(why)};
+};
+window._qxBatchDates = function(buyStr){   // 一批名單:起算日、最晚買進日(晚 10 個交易日內)、賣出日
+  var T=window._qxTD, b=T.parse(buyStr); if(b==null) return null;
+  var d=new Date(b), y=d.getUTCFullYear(), m=d.getUTCMonth()+1, late=b, k; for(k=0;k<10;k++) late=T.fwd(late+864e5);
+  return {buy:b, late:late, sell:T.rule('d11',y,m+6), next:T.rule('d11',y,m+1), y:y, m:m};
+};
+window._qxHoldPlan = function(hd){   // 你記的一筆買進 → 賣出日。sell=null 表示沒有回測支持的賣出日
+  var T=window._qxTD, snap=window._qxStratSnap, p6=snap&&snap.p6, bd=T.parse(hd.buyDate), sym=String(hd.symbol), out=null;
+  if(bd==null) return {sell:null};
+  ((snap&&snap.ph)||[]).concat(p6?[p6]:[]).forEach(function(bt){
+    if(!bt||!bt.list) return; var D=window._qxBatchDates(bt.buy); if(!D) return;
+    if(bd>=D.buy && bd<D.next && bt.list.some(function(r){ return r[0]===sym; })) out={sell:D.sell, mo:6, combo:true, renew:T.rule('d11',D.y,D.m+12), src:'list'};
+  });
+  if(out) return out;
+  var fit=window._qxStratFit(sym); if(!fit||!fit.ok) return {sell:null, fit:fit};
+  var hs=window._qxStratHoldSell(fit.sd, hd.buyDate); if(!hs) return {sell:null};
+  return {sell:hs.sell, mo:fit.mo, combo:fit.combo, src:'rule'};
+};
+window._qxBuyRec = function(sym, px, ev){
+  try{ if(ev&&ev.stopPropagation) ev.stopPropagation();
+    var T=window._qxTD, d=new Date(T.today()), iso=d.getUTCFullYear()+'-'+T.p2(d.getUTCMonth()+1)+'-'+T.p2(d.getUTCDate());
+    var v=prompt('記買進 '+sym+'\n依序填:買進日,價格,股數(用逗號分開;股數沒填就記 1000 股)', iso+','+(px||'')+',1000'); if(!v) return;
+    var p=v.split(/[,，]/).map(function(x){ return x.trim(); }), bd=/^\d{4}-\d{2}-\d{2}$/.test(p[0])?p[0]:iso, bp=+p[1]||0, q=+p[2]||1000;
+    if(!(q>0)) q=1000;
+    window.holdings=window.holdings||[];
+    window.holdings.push({symbol:sym, market:'tw', qty:q, buyPrice:bp, buyDate:bd, id:Date.now()+'-'+Math.random().toString(36).slice(2,7)});
+    if(window.saveHoldings) window.saveHoldings();
+    if(window.toast) window.toast('已記下 '+sym+' '+bd+' 買進','success');
+    if(typeof render==='function') render(true);
+  }catch(e){}
+};
+window._qxBuyDel = function(id, ev){ try{ if(ev&&ev.stopPropagation) ev.stopPropagation(); if(!confirm('刪掉這筆買進記錄?')) return; window.holdings=(window.holdings||[]).filter(function(h){ return h.id!==id; }); if(window.saveHoldings) window.saveHoldings(); if(typeof render==='function') render(true); }catch(e){} };
+window._qxStratOne = function(sym, mkt){   // 搜尋單檔:符不符合回測規則、符合時的買進和賣出日;不符合就明說沒有回測支持的時點
   if(!window._qxStratSnap) window._qxStratLoad();
-  var p6=window._qxStratSnap&&window._qxStratSnap.p6, L=(p6&&p6.list)||[], hit=null;
+  var snap=window._qxStratSnap, p6=snap&&snap.p6, T=window._qxTD, t0=T.today(), L=(p6&&p6.list)||[], hit=null, t='', col='#94a3b8';
   L.forEach(function(r){ if(r[0]===sym) hit=r; });
-  var txt = mkt!=='tw' ? '只推薦台股' : (!p6 ? '名單讀取中' : (hit ? '🟢 在推薦名單(買價 '+hit[2]+')' : '不在這批推薦名單'));
-  return '<div style="margin-top:8px;border-top:1px solid #1e293b;padding-top:6px;font-size:12px;display:flex;justify-content:space-between"><span style="color:#64748b">📌 現在推薦</span><span style="color:'+(hit?'#22c55e':'#94a3b8')+';font-weight:700">'+txt+'</span></div>';
+  var none='沒有回測支持的進出場時點(單一股票的技術指標擇時回測都沒過)。';
+  if(mkt!=='tw') t='回測規則只有台股。這檔'+none;
+  else if(!snap||!p6) t='名單讀取中…';
+  else {
+    var fit=window._qxStratFit(sym), D=window._qxBatchDates(p6.buy), stale=D&&t0>=D.next;
+    if((hit||(fit&&fit.ok&&fit.combo)) && D){
+      col='#4ade80';
+      t='<b>🟢 '+(hit?'在這批推薦名單':'符合規則(在這個月名單,沒排進前 6 檔)')+'</b><br>'
+        +(stale?'這是舊名單,等新名單再看。':(t0<=D.late?('買進:'+T.fmt(D.late,t0)+' 前'):('買進期限已過('+T.fmt(D.late,t0)+'),等下一批 '+T.fmt(D.next,t0)))+'<br>賣出:'+T.fmt(D.sell,t0)+' 收盤(抱 6 個月)');
+    } else if(fit&&fit.ok){
+      var tm=window._qxStratTiming(fit.sd, t0), apx=tm.approx?'約 ':''; col='#4ade80';
+      t='<b>🟢 符合'+(fit.big?'大型股':'中型股')+'的回測規則</b>(名單日 '+T.fmt(T.parse(snap.asof),t0)+')<br>'+((fit.sd.when==='d11'&&tm.prev!=null&&!tm.isToday)?('規則買進日:'+T.fmt(tm.prev,t0)+' 收盤(已過 '+tm.prevAgo+' 個交易日)<br>賣出:'+apx+T.fmt(tm.prevSell,t0)+' 收盤(抱 '+tm.mo+' 個月)<br><span style="color:#94a3b8">下次名單 '+apx+T.fmt(tm.next,t0)+' 重算。</span>'):('買進:'+apx+T.fmt(tm.next,t0)+' 收盤'+(tm.isToday?'(今天)':'')+'<br>賣出:'+apx+T.fmt(tm.nextSell,t0)+' 收盤(抱 '+tm.mo+' 個月)'))
+        +(fit.sd.warn?'<br><span style="color:#fbbf24">這條規則近年變弱,只當參考。</span>':'');
+    } else if(fit){
+      t='<b>⚪ 現在不符合回測規則</b>(成交值第 '+fit.rank+' 名,'+(fit.big?'大型股':'中型股')+')'+(fit.why.length?'<br>差在:'+fit.why.join('、'):'')+'<br>'+none;
+    } else t='<b>⚪ 不在回測範圍</b>(成交值 600 名以外或 ETF)。'+none;
+  }
+  var hs=(window.holdings||[]).filter(function(h){ return h&&h.symbol===sym; }), px=null;
+  try{ var cs=window._qxStratCloses(sym); if(cs&&cs.length) px=cs[cs.length-1]; }catch(e){}
+  return '<div style="margin-top:8px;border-top:1px solid #1e293b;padding-top:7px;font-size:12px;line-height:1.7;color:'+col+'">'+t+'</div>'
+    +(mkt==='tw'?'<button onclick="window._qxBuyRec(\''+String(sym).replace(/[^0-9A-Za-z]/g,'')+'\','+(px||0)+',event)" style="width:100%;margin-top:7px;padding:8px;background:#1e293b;color:#c4b5fd;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700">'+(hs.length?'✓ 已記 '+hs.length+' 筆 · 再記一筆買進':'＋ 記下我買了這檔(含買進日)')+'</button>':'');
 };
 window._qxQuickSym = window._qxQuickSym || null;
 window._qxQuickClear = function(){ window._qxQuickSym=null; var e=document.getElementById('_myQuickCard'); if(e) e.innerHTML=''; };
@@ -14006,7 +14102,7 @@ window._qxQuickVerdict = function(sym, mkt){
   if(window.QX_LEAN && window._qxStratOne){ try{ hh+=window._qxStratOne(sym, mkt); }catch(e){} }   // v8.69-fix99ip
   hh+='<div style="display:flex;gap:8px;margin-top:9px">'+
       ((window.isPinned&&window.isPinned(sym,mkt))?'<span style="flex:1;text-align:center;padding:8px;background:#1e293b;color:#64748b;border-radius:8px;font-size:12px">⭐ 已在清單</span>':'<button onclick="window._qxMyAddPin(\''+sym+'\',\''+mkt+'\')" style="flex:1;padding:8px;background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">⭐ 加入清單</button>')+
-      (_hd?'':'<button onclick="window._qxQuickBuy(\''+sym+'\',\''+mkt+'\','+mtc.px+')" style="flex:1;padding:8px;background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">💼 記買入</button>')+'</div>';
+      ((_hd||window.QX_LEAN)?'':'<button onclick="window._qxQuickBuy(\''+sym+'\',\''+mkt+'\','+mtc.px+')" style="flex:1;padding:8px;background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">💼 記買入</button>')+'</div>';
   hh+='<div style="font-size:10px;color:#64748b;margin-top:6px">位階確認,非投資建議。</div></div>';
   el.innerHTML=hh;
 };
