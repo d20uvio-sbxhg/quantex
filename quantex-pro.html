@@ -7,7 +7,7 @@
 // ════════════════════════════════════════════════════════
 (function(){
   try {
-    var CURRENT_VERSION = 'v8.69-fix99jb'; window.QX_LEAN = true; // v8.69-fix99ip: 只留通過驗證的功能(改 false 可還原舊畫面)
+    var CURRENT_VERSION = 'v8.69-fix99jc'; window.QX_LEAN = true; // v8.69-fix99ip: 只留通過驗證的功能(改 false 可還原舊畫面)
     window.QX_VERSION = CURRENT_VERSION; // v8.69-fix99t: 單一版本來源,顯示處都讀這個
     // v8.69-fix99hk: 補上全域 fetchWithTimeout。原本只在各 IIFE 內定義,window.fetchWithTimeout 為 undefined,
     // 使雙策略/營收等 5 處「window.fetchWithTimeout?...:fetch(url)」呼叫全走無 timeout 的 fetch;網路半死時
@@ -920,7 +920,7 @@ details[data-qx-key] [style*="font-size:12px"] { font-size: 11px !important; }
   <div style="font-size:16px;color:#22c55e;font-family:monospace" id="ld-ver">v8.69-fix99df · 雙策略</div>
   <div class="ld-bar"><div class="ld-fill" id="ldf" style="width:3%"></div></div>
   <div style="font-size:14px;color:#22c55e;text-align:center;min-height:16px" id="ldst">v8.69-fix99df 啟動中...</div>
-  <script>try{var _v=window.QX_VERSION||'v8.69-fix99jb';var _e1=document.getElementById('ld-ver');if(_e1)_e1.textContent=_v+' · 雙策略';var _e2=document.getElementById('ldst');if(_e2)_e2.textContent=_v+' 啟動中...';}catch(e){}</script>
+  <script>try{var _v=window.QX_VERSION||'v8.69-fix99jc';var _e1=document.getElementById('ld-ver');if(_e1)_e1.textContent=_v+' · 雙策略';var _e2=document.getElementById('ldst');if(_e2)_e2.textContent=_v+' 啟動中...';}catch(e){}</script>
   <div id="retry-btn" style="display:none;margin:10px 0"><button onclick="location.reload()" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:15px;cursor:pointer">🔄 重新載入</button></div>
   <div class="step-box">
     <div class="step-row" id="sr1">
@@ -13922,6 +13922,8 @@ window._qxStratSection = function(){
       var cal='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('QUANTEX 賣出日:'+nm+' '+sy)+'&dates='+ymd(pl.sell)+'/'+ymd(pl.sell+864e5)+'&details='+encodeURIComponent('收盤賣。先打開 QUANTEX 看是續抱還是賣。');
       if(!due){
         sH+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:3px"><span style="font-size:12px;color:#e2e8f0"><b style="color:#fca5a5">'+apx+T.fmt(pl.sell,t0)+' 賣</b> <span style="color:#94a3b8;font-size:11px">還有 '+left+' 個交易日</span></span><a href="'+cal+'" target="_blank" rel="noopener" style="white-space:nowrap;padding:4px 9px;border:1px solid #334155;border-radius:8px;font-size:11px;font-weight:700;color:#93c5fd;text-decoration:none">📅 加入行事曆</a></div>';
+        var ft=window._qxStratFit(sy);
+        sH+='<div onclick="window._qxQuickVerdict&&window._qxQuickVerdict(\''+sy+'\',\'tw\')" style="font-size:11px;margin-top:4px;line-height:1.6;cursor:pointer;color:'+((ft&&ft.ok)?'#4ade80':'#fbbf24')+'">'+((ft&&ft.ok)?'✅ 現在仍符合選股條件,到期時還符合就續抱。':'❌ 現在不符合選股條件'+((ft&&ft.why&&ft.why.length)?'(差在:'+ft.why.join('、')+')':'')+'。到期時還是不符合就賣,中途不提前賣。')+' <span style="color:#93c5fd;text-decoration:underline">看門檻</span></div>';
         if(left<=5) aH+='<div style="background:#3b2f0b;border:1px solid #f59e0b;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px;font-weight:900;color:#fde68a">⏰ '+nm+' '+T.fmt(pl.sell,t0)+' 要賣,還有 '+left+' 個交易日</div>';
       } else {
         var verdict;
@@ -14032,6 +14034,44 @@ window._qxBuyRec = function(sym, px, ev){
   }catch(e){}
 };
 window._qxBuyDel = function(id, ev){ try{ if(ev&&ev.stopPropagation) ev.stopPropagation(); if(!confirm('刪掉這筆買進記錄?')) return; window.holdings=(window.holdings||[]).filter(function(h){ return h.id!==id; }); if(window.saveHoldings) window.saveHoldings(); if(typeof render==='function') render(true); }catch(e){} };
+// v8.69-fix99jc: 單檔逐條件對照 — 只列規則算得出來的數字(名單檔的 r = 營收數字;股價門檻 = 名單日門檻 × 一年最高價)
+window._qxStratCond = function(sym){
+  var snap=window._qxStratSnap, S=(snap&&snap.s)||{}, R=(snap&&snap.r)||{}, v=S[sym], r=R[sym]; if(!v) return '';
+  var T=window._qxTD, t0=T.today(), big=v[1]<=300, base=big?String(v[2]||''):String(v[4]||''), rows=[];
+  var fm=function(x){ return x==null?'—':(x>=100?((x/100)>=100?Math.round(x/100).toLocaleString():(x/100).toFixed(1))+' 億':x+' 百萬'); };
+  var ymf=function(k){ return Math.floor(k/100)+'/'+(k%100); };
+  var fp=function(x){ return x==null?'—':(x>=100?x.toFixed(1).replace(/\.0$/,''):x.toFixed(2).replace(/0$/,'')); };
+  var row=function(ok,lab,det){ rows.push('<div style="padding:7px 0;border-top:1px solid #1e293b"><div style="color:#e2e8f0;font-weight:700">'+(ok==null?'➖':(ok?'✅':'❌'))+' '+lab+'</div><div style="color:#94a3b8;margin-top:1px">'+det+'</div></div>'); };
+  var D=new Date(t0), nx=T.rule('d11',D.getUTCFullYear(),D.getUTCMonth()+1); if(nx<=t0) nx=T.rule('d11',D.getUTCFullYear(),D.getUTCMonth()+2);
+  var again='下次營收公布後,約 '+T.fmt(nx,t0)+' 重判。';
+  // 營收創 12 個月新高
+  var okR=base.indexOf('R')<0 && base!=='D';
+  if(r){ var nm=(r[0]%100)%12+1;
+    row(okR, '月營收創 12 個月新高、而且比去年多'+(big?'(第 1、2 條)':'(第 3 條)'),
+      (r[0]%100)+' 月營收 '+fm(r[1])+'(年增 '+(r[4]==null?'—':((r[4]>=0?'+':'')+r[4]+'%'))+');近 12 個月最高 '+fm(r[2])+'('+ymf(r[3])+')。'+(okR?'':'<br>'+nm+' 月營收要到 <b style="color:#fde68a">'+fm(r[5])+'</b> 以上才符合。'+again));
+  } else row(base==='D'?null:okR, '月營收創 12 個月新高'+(big?'(第 1、2 條)':'(第 3 條)'), '營收資料不足。');
+  // 股價強度 → 換算成價位
+  var okP=!/P/.test(big?String(v[2]):(String(v[4])+String(v[8])+String(v[9]))) , cut=snap.cut&&(big?snap.cut.u3:snap.cut.u6), c=null;
+  try{ c=window._qxStratCloses(sym); }catch(e){}
+  var pd;
+  if(cut && c && c.length>=252){ var hi=0,k; for(k=c.length-252;k<c.length;k++) if(c[k]>hi) hi=c[k]; var px=c[c.length-1], need=cut*hi, gap=(need/px-1)*100;
+    okP = px>=need;
+    pd='要在一年最高價 '+fp(hi)+' 元的 '+Math.round(cut*100)+'% 以上,也就是 <b style="color:#fde68a">'+fp(need)+' 元以上</b>;現在 '+fp(px)+' 元,'+(px>=need?'已達到。':'還要再漲 '+gap.toFixed(1)+'%。')+'<br>這是「夠接近一年高點」的門檻,是往上的價位,不是便宜的買點。';
+  } else pd='名單日排在同群第 '+(v[7]==null?'—':v[7])+'%,要排到第 70% 以上(前 30%)。股價歷史還沒載入,換算不出價位。';
+  row(okP, '股價接近一年高點(同群前 30%)'+(big?'(第 1、2 條)':'(第 3、5、6 條)'), pd);
+  if(big){
+    if(r) row(r[6]>=3, '營收連 3 個月比去年多(第 2 條)', '目前連續 '+r[6]+' 個月。');
+  } else {
+    if(String(v[4])==='H') row(false, '空單比例不能偏高(第 3 條)', '空單比例在同群最高的 20%,被排除。');
+    row(v[6]==null?null:v[6]>80, '六因子綜合分數同群前 20%(第 4 條)', v[6]==null?'資料不足。':'現在排在同群第 '+v[6]+'%,要第 80% 以上。');
+    if(r && r[8]!=null) row(String(v[8]).indexOf('U')<0 && v[8]!=='D', '營收驚喜同群前 20%(第 5 條)', '現在排在同群第 '+r[8]+'%,要第 80% 以上。'+again);
+    if(r && r[7]!=null) row(r[7]>=0, '近 12 個月營收合計創歷史新高(第 6 條)', r[7]>=0?'已創新高。':'離歷史最高還差 '+Math.abs(r[7])+'%。'+again);
+  }
+  var ys=[]; window._qxStratDefs.forEach(function(sd,n){ if(v[sd.i]==='Y') ys.push(n+1); });
+  return '<div style="margin-top:8px;font-size:12px;line-height:1.6"><div style="color:#cbd5e1;font-weight:800;padding-bottom:5px">逐條件對照 · 成交值第 '+v[1]+' 名('+(big?'大型股,適用第 1、2 條':'中型股,適用第 3–6 條')+')</div>'+rows.join('')
+    +'<div style="padding-top:7px;border-top:1px solid #1e293b;color:'+(ys.length?'#4ade80':'#94a3b8')+';font-weight:700">'+(ys.length?'名單日符合:第 '+ys.join('、')+' 條':'名單日沒有任何一條全部符合')+'</div>'
+    +'<div style="color:#64748b;font-size:11px;margin-top:3px">門檻會跟著同群股票每天變動,以每月選股日('+T.fmt(T.parse(snap.asof),t0)+' 這份名單)為準。</div></div>';
+};
 window._qxStratOne = function(sym, mkt){   // 搜尋單檔:符不符合回測規則、符合時的買進和賣出日;不符合就明說沒有回測支持的時點
   if(!window._qxStratSnap) window._qxStratLoad();
   var snap=window._qxStratSnap, p6=snap&&snap.p6, T=window._qxTD, t0=T.today(), L=(p6&&p6.list)||[], hit=null, t='', col='#94a3b8';
@@ -14053,9 +14093,24 @@ window._qxStratOne = function(sym, mkt){   // 搜尋單檔:符不符合回測規
       t='<b>⚪ 現在不符合回測規則</b>(成交值第 '+fit.rank+' 名,'+(fit.big?'大型股':'中型股')+')'+(fit.why.length?'<br>差在:'+fit.why.join('、'):'')+'<br>'+none;
     } else t='<b>⚪ 不在回測範圍</b>(成交值 600 名以外或 ETF)。'+none;
   }
-  var hs=(window.holdings||[]).filter(function(h){ return h&&h.symbol===sym; }), px=null;
+  var extra='';
+  if(mkt==='tw' && snap && p6){
+    try{ extra=window._qxStratCond(sym); }catch(e){}
+    if(col==='#4ade80') extra+='<div style="margin-top:7px;font-size:11px;line-height:1.6;color:#fbbf24">回測的實話:單一股票照規則買,贏過同群平均只有約五成(大型股 47%、中型股 48%);整批一起買才有高勝率。</div>';
+  }
+  var hs=(window.holdings||[]).filter(function(h){ return h&&h.symbol===sym; }), px=null, sellH='';
+  if(hs.length && snap && p6){   // v8.69-fix99jc: 賣出面 — 回測支持的只有「抱滿到期、到期看還在不在名單」;之後有通過的出場規則再加在這一塊
+    hs.forEach(function(hd){
+      var pl=window._qxHoldPlan(hd), bd=T.parse(hd.buyDate), bt=(bd!=null?T.fmt(bd,t0).replace(/\(.*\)/,''):'')+' 買的這筆';
+      if(pl.sell==null) sellH+='<div>'+bt+':不在回測名單,沒有回測支持的賣出日。</div>';
+      else { var lf=T.count(t0,pl.sell);
+        sellH+='<div>'+bt+' → <b style="color:#fca5a5">'+(T.known(pl.sell)?'':'約 ')+T.fmt(pl.sell,t0)+' 收盤賣</b>'+(t0>=pl.sell?'(已到期)':'(還有 '+lf+' 個交易日)')+'。'+(pl.combo&&pl.mo===6?'到期那天還在新名單就續抱 6 個月,掉出名單才賣。':'抱滿 '+pl.mo+' 個月就賣。')+'</div>'; }
+    });
+    sellH='<div style="margin-top:8px;border-top:1px solid #1e293b;padding-top:7px;font-size:12px;line-height:1.7;color:#e2e8f0"><div style="font-weight:800;color:#cbd5e1">📤 賣出</div>'+sellH
+      +'<div style="color:#94a3b8;font-size:11px">到期時續抱或賣,就看下面的條件那時還符不符合。沒有賣出價位:停損、停利、營收轉壞就提前賣,回測都比照日期賣差。</div></div>';
+  }
   try{ var cs=window._qxStratCloses(sym); if(cs&&cs.length) px=cs[cs.length-1]; }catch(e){}
-  return '<div style="margin-top:8px;border-top:1px solid #1e293b;padding-top:7px;font-size:12px;line-height:1.7;color:'+col+'">'+t+'</div>'
+  return '<div style="margin-top:8px;border-top:1px solid #1e293b;padding-top:7px;font-size:12px;line-height:1.7;color:'+col+'">'+t+'</div>'+sellH+extra
     +(mkt==='tw'?'<button onclick="window._qxBuyRec(\''+String(sym).replace(/[^0-9A-Za-z]/g,'')+'\','+(px||0)+',event)" style="width:100%;margin-top:7px;padding:8px;background:#1e293b;color:#c4b5fd;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700">'+(hs.length?'✓ 已記 '+hs.length+' 筆 · 再記一筆買進':'＋ 記下我買了這檔(含買進日)')+'</button>':'');
 };
 window._qxQuickSym = window._qxQuickSym || null;
