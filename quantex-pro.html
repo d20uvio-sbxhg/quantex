@@ -7,7 +7,7 @@
 // ════════════════════════════════════════════════════════
 (function(){
   try {
-    var CURRENT_VERSION = 'v8.69-fix99jd'; window.QX_LEAN = true; // v8.69-fix99ip: 只留通過驗證的功能(改 false 可還原舊畫面)
+    var CURRENT_VERSION = 'v8.69-fix99je'; window.QX_LEAN = true; // v8.69-fix99ip: 只留通過驗證的功能(改 false 可還原舊畫面)
     window.QX_VERSION = CURRENT_VERSION; // v8.69-fix99t: 單一版本來源,顯示處都讀這個
     // v8.69-fix99hk: 補上全域 fetchWithTimeout。原本只在各 IIFE 內定義,window.fetchWithTimeout 為 undefined,
     // 使雙策略/營收等 5 處「window.fetchWithTimeout?...:fetch(url)」呼叫全走無 timeout 的 fetch;網路半死時
@@ -920,7 +920,7 @@ details[data-qx-key] [style*="font-size:12px"] { font-size: 11px !important; }
   <div style="font-size:16px;color:#22c55e;font-family:monospace" id="ld-ver">v8.69-fix99df · 雙策略</div>
   <div class="ld-bar"><div class="ld-fill" id="ldf" style="width:3%"></div></div>
   <div style="font-size:14px;color:#22c55e;text-align:center;min-height:16px" id="ldst">v8.69-fix99df 啟動中...</div>
-  <script>try{var _v=window.QX_VERSION||'v8.69-fix99jd';var _e1=document.getElementById('ld-ver');if(_e1)_e1.textContent=_v+' · 雙策略';var _e2=document.getElementById('ldst');if(_e2)_e2.textContent=_v+' 啟動中...';}catch(e){}</script>
+  <script>try{var _v=window.QX_VERSION||'v8.69-fix99je';var _e1=document.getElementById('ld-ver');if(_e1)_e1.textContent=_v+' · 雙策略';var _e2=document.getElementById('ldst');if(_e2)_e2.textContent=_v+' 啟動中...';}catch(e){}</script>
   <div id="retry-btn" style="display:none;margin:10px 0"><button onclick="location.reload()" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:15px;cursor:pointer">🔄 重新載入</button></div>
   <div class="step-box">
     <div class="step-row" id="sr1">
@@ -13875,7 +13875,7 @@ window._qxStratSection = function(){
     buyBig='等新名單'; buySub='新名單 '+T.fmt(next,t0)+' 起'; buyCol='#fbbf24';
   } else if(t0<=late){
     ban=['#06281a','#22c55e','#bbf7d0','🟢 現在可以買','下面 '+nL+' 檔,錢平均分,一次買齊。'];
-    buyBig=T.fmt(late,t0)+' 前'; buySub=((t0===late||left<=1)?'今天是最後一天':('含今天還剩 '+left+' 個交易日'))+' · '+T.fmt(b,t0)+' 起算'; buyCol='#4ade80';
+    buyBig=T.fmt(late,t0)+' 前'; buySub=(t0===late?'今天是最後一天':((T.is(t0)?'含今天':'')+'還剩 '+left+' 個交易日'))+' · '+T.fmt(b,t0)+' 起算'; buyCol='#4ade80';
   } else {
     ban=['#1e293b','#64748b','#e2e8f0','⏸ 這批已過買進期限','沒買的先等下一批;已經買的照賣出日賣。'];
     buyBig=ap+T.fmt(next,t0); buySub='下一批名單 · 這批到 '+T.fmt(late,t0)+' 為止'; buyCol='#cbd5e1';
@@ -13902,6 +13902,7 @@ window._qxStratSection = function(){
       } else { schedH+='<div style="font-size:12px;color:#fbbf24;margin-top:3px">已到賣出日,但新名單還沒放上來,分不出哪幾檔續抱。按 🔄 更新;還是沒有就先全部照賣出日處理。</div>'; }
       if(due) alertH+='<div style="background:#3b0f14;border:1px solid #ef4444;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px;font-weight:900;color:#fecaca">⏰ '+lab+'到賣出日了('+T.fmt(sl,t0)+')<div style="font-size:12px;font-weight:400;margin-top:2px">看下面「賣出時間表」:哪幾檔賣、哪幾檔續抱。</div></div>';
       else if(left<=5) alertH+='<div style="background:#3b2f0b;border:1px solid #f59e0b;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px;font-weight:900;color:#fde68a">⏰ '+lab+' '+T.fmt(sl,t0)+' 要賣,還有 '+left+' 個交易日</div>';
+      schedH+='</div>';
     });
     if(schedH) schedH='<div style="margin-top:4px;padding-top:8px;border-top:1px solid #1e293b"><div style="font-size:13px;font-weight:800;color:#e2e8f0;padding-bottom:6px">📤 賣出時間表</div>'+schedH+'</div>';
   })();
@@ -13916,7 +13917,7 @@ window._qxStratSection = function(){
       if(px==null) p6.list.forEach(function(r){ if(r[0]===sy) px=r[3]; });
       var pnl=(px!=null&&hd.buyPrice>0)?(px/hd.buyPrice-1)*100:null, bd=T.parse(hd.buyDate);
       sH+='<div style="padding:9px 0;border-top:1px solid #1e293b"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-size:14px;font-weight:800;color:#f1f5f9;min-width:0">'+nm+' <span style="color:#94a3b8;font-size:11px;font-weight:600">'+sy+'</span></span>'
-        +'<span style="white-space:nowrap;font-size:11px;color:#94a3b8">'+(bd!=null?T.fmt(bd,t0).replace(/\(.*\)/,''):'')+' 買'+(hd.buyPrice>0?' '+fp(+hd.buyPrice):'')+(pnl==null?'':' <b style="color:'+(pnl>=0?'#4ade80':'#f87171')+'">'+(pnl>=0?'+':'')+pnl.toFixed(1)+'%</b>')+' <span onclick="window._qxBuyDel(\''+esc(hd.id)+'\',event)" style="color:#64748b;padding:2px 6px;cursor:pointer">✕</span></span></div>';
+        +'<span style="white-space:nowrap;font-size:11px;color:#94a3b8">'+(bd!=null?T.fmt(bd,t0).replace(/\(.*\)/,''):'')+' 買'+(hd.buyPrice>0?' '+fp(+hd.buyPrice):'')+(pnl==null?'':' <b style="color:'+(pnl>=0?'#4ade80':'#f87171')+'">'+(pnl>=0?'+':'')+pnl.toFixed(1)+'%</b>')+' <button onclick="window._qxBuyDel(\''+esc(hd.id)+'\',event)" aria-label="刪除這筆買進記錄" style="margin-left:4px;padding:3px 8px;background:transparent;border:1px solid #334155;border-radius:8px;color:#94a3b8;font-size:11px">刪除</button></span></div>';
       if(pl.sell==null){ sH+='<div style="font-size:12px;color:#fbbf24;margin-top:2px">不在回測名單:沒有回測支持的賣出日,要自己決定。</div></div>'; return; }
       var due=t0>=pl.sell, left=T.count(t0,pl.sell), apx=T.known(pl.sell)?'':'約 ';
       var cal='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('QUANTEX 賣出日:'+nm+' '+sy)+'&dates='+ymd(pl.sell)+'/'+ymd(pl.sell+864e5)+'&details='+encodeURIComponent('收盤賣。先打開 QUANTEX 看是續抱還是賣。');
@@ -14165,7 +14166,7 @@ window._qxQuickVerdict = function(sym, mkt){
     if(!window.QX_LEAN) hh+='<div style="margin-top:5px;font-size:12px;color:#93c5fd">🌐 這是大盤本身 → 訊號=市況橫幅;多頭可分批、空頭保守。停損參考 '+fmtP(mtc.stop)+'(−'+Math.round(mtc.stopPct)+'%)</div>';
   } else {
     if(!window.QX_LEAN) hh+='<div style="margin-top:5px;font-size:13px;color:#e2e8f0;font-weight:700">'+(_hd?window._qxHoldAdvice(mtc,_pnl):T.free[mtc.state])+'</div>';
-    hh+=window._qxNumRow(mtc, !!_hd, fmtP);
+    if(!window.QX_LEAN) hh+=window._qxNumRow(mtc, !!_hd, fmtP);
   }
   if(window.QX_LEAN && window._qxStratOne){ try{ hh+=window._qxStratOne(sym, mkt); }catch(e){} }   // v8.69-fix99ip
   hh+='<div style="display:flex;gap:8px;margin-top:9px">'+
